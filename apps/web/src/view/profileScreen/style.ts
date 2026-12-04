@@ -1,31 +1,114 @@
 import styled from 'styled-components';
 
+export const ProfileStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+`;
+
+export const ProfileHeroCard = styled.section`
+  border-radius: ${({ theme }) => theme.radii.lg}px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  background: ${({ theme }) => theme.colors.panel2};
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+`;
+
+export const ProfileIdentity = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+`;
+
+export const ProfileAvatar = styled.span`
+  width: 50px;
+  height: 50px;
+  border-radius: ${({ theme }) => theme.radii.pill}px;
+  background: ${({ theme }) => theme.colors.panel3};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  color: ${({ theme }) => theme.colors.primary};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+`;
+
+export const ProfileIdentityText = styled.div`
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-family: ${({ theme }) => theme.fonts.heading};
+    font-size: 18px;
+    font-weight: ${({ theme }) => theme.fontWeights.semibold};
+    color: ${({ theme }) => theme.colors.textWhite};
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: ${({ theme }) => theme.fontSizes.sm}px;
+    color: ${({ theme }) => theme.colors.muted};
+  }
+`;
+
+export const EngineBadge = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  background: ${({ theme }) => theme.colors.background};
+  padding: 8px 14px;
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
+  color: ${({ theme }) => theme.colors.text};
+
+  svg {
+    color: ${({ theme }) => theme.colors.teal};
+  }
+`;
+
 export const TabBar = styled.div`
   display: inline-flex;
+  align-self: flex-start;
   gap: 4px;
   padding: 4px;
-  border: 1px solid ${({ theme }) => theme.colors.borderStrong};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
-  background: ${({ theme }) => theme.colors.panel};
-  margin-bottom: ${({ theme }) => theme.spacing.lg}px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  background: ${({ theme }) => theme.colors.panel2};
 `;
 
 export const TabButton = styled.button<{ $active: boolean }>`
+  appearance: none;
   border: 0;
-  border-radius: 6px;
-  padding: 8px 14px;
+  border-radius: ${({ theme }) => theme.radii.sm}px;
+  padding: 8px 16px;
   font-size: ${({ theme }) => theme.fontSizes.sm}px;
-  font-weight: ${({ theme }) => theme.fontWeights.bold};
-  background: ${({ $active, theme }) => ($active ? theme.colors.primary : 'transparent')};
+  font-weight: ${({ $active, theme }) =>
+    $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.tonalContainer : 'transparent'};
   color: ${({ $active, theme }) =>
-    $active ? theme.colors.primaryContrast : theme.colors.muted};
-  transition: ${({ theme }) => theme.transitions.fast};
+    $active ? theme.colors.tonalContainerText : theme.colors.textSoft};
+  transition:
+    background ${({ theme }) => theme.transitions.fast},
+    color ${({ theme }) => theme.transitions.fast};
+
+  &:hover {
+    color: ${({ $active, theme }) =>
+      $active ? theme.colors.tonalContainerText : theme.colors.textWhite};
+  }
 `;
 
 export const ProfileGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: ${({ theme }) => theme.spacing.md}px;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
   align-items: start;
 
   ${({ theme }) => theme.media.tablet} {
@@ -35,7 +118,7 @@ export const ProfileGrid = styled.div`
 
 export const Form = styled.form`
   display: grid;
-  gap: ${({ theme }) => theme.spacing.md}px;
+  gap: 16px;
 `;
 
 export const Field = styled.div`
@@ -44,22 +127,25 @@ export const Field = styled.div`
 `;
 
 export const Label = styled.label`
-  font-size: ${({ theme }) => theme.fontSizes.xs}px;
-  font-weight: ${({ theme }) => theme.fontWeights.bold};
-  letter-spacing: 0.6px;
-  color: ${({ theme }) => theme.colors.label};
-  text-transform: uppercase;
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  color: ${({ theme }) => theme.colors.text};
 `;
 
 export const Input = styled.input`
   width: 100%;
   border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
+  border-radius: ${({ theme }) => theme.radii.lg}px;
   background: ${({ theme }) => theme.colors.inputBg};
   color: ${({ theme }) => theme.colors.text};
-  padding: 9px 12px;
-  font-size: ${({ theme }) => theme.fontSizes.md}px;
+  padding: 10px 14px;
+  font-size: ${({ theme }) => theme.fontSizes.base}px;
   outline: none;
+  transition: border-color ${({ theme }) => theme.transitions.fast};
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.dim};
+  }
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
@@ -68,15 +154,21 @@ export const Input = styled.input`
 
 export const Textarea = styled.textarea`
   width: 100%;
-  min-height: 88px;
+  min-height: 96px;
   resize: vertical;
   border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
+  border-radius: ${({ theme }) => theme.radii.lg}px;
   background: ${({ theme }) => theme.colors.inputBg};
   color: ${({ theme }) => theme.colors.text};
-  padding: 9px 12px;
-  font-size: ${({ theme }) => theme.fontSizes.md}px;
+  padding: 12px 14px;
+  font-size: ${({ theme }) => theme.fontSizes.base}px;
+  line-height: 1.6;
   outline: none;
+  transition: border-color ${({ theme }) => theme.transitions.fast};
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.dim};
+  }
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
@@ -86,67 +178,96 @@ export const Textarea = styled.textarea`
 export const Select = styled.select`
   width: 100%;
   border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
+  border-radius: ${({ theme }) => theme.radii.lg}px;
   background: ${({ theme }) => theme.colors.inputBg};
   color: ${({ theme }) => theme.colors.text};
-  padding: 9px 12px;
-  font-size: ${({ theme }) => theme.fontSizes.md}px;
+  padding: 10px 14px;
+  font-size: ${({ theme }) => theme.fontSizes.base}px;
+  outline: none;
+
+  &:focus {
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+`;
+
+export const ToggleList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 `;
 
 export const CheckboxRow = styled.label`
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: ${({ theme }) => theme.fontSizes.md}px;
-  color: ${({ theme }) => theme.colors.textSoft};
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: ${({ theme }) => theme.radii.lg}px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  background: ${({ theme }) => theme.colors.background};
+  font-size: ${({ theme }) => theme.fontSizes.base}px;
+  color: ${({ theme }) => theme.colors.text};
   cursor: pointer;
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    accent-color: ${({ theme }) => theme.colors.primary};
+    cursor: pointer;
+    flex-shrink: 0;
+  }
 `;
 
 export const SectionHeading = styled.h2`
   font-family: ${({ theme }) => theme.fonts.heading};
-  font-size: ${({ theme }) => theme.fontSizes.lg}px;
+  font-size: 18px;
   font-weight: ${({ theme }) => theme.fontWeights.bold};
-  color: ${({ theme }) => theme.colors.primaryLight};
-  margin: 0 0 ${({ theme }) => theme.spacing.md}px;
+  color: ${({ theme }) => theme.colors.textWhite};
+  margin: 0 0 16px;
 `;
 
 export const CharacterList = styled.div`
   display: grid;
-  gap: ${({ theme }) => theme.spacing.sm}px;
+  gap: 12px;
 `;
 
 export const CharacterCard = styled.article<{ $active: boolean }>`
   border: 1px solid
-    ${({ $active, theme }) => ($active ? theme.colors.primary : theme.colors.border)};
-  border-radius: ${({ theme }) => theme.radii.md}px;
-  background: ${({ theme }) => theme.colors.panel};
-  padding: ${({ theme }) => theme.spacing.md}px;
+    ${({ $active, theme }) => ($active ? 'rgba(168, 199, 250, 0.55)' : theme.colors.border)};
+  border-radius: ${({ theme }) => theme.radii.lg}px;
+  background: ${({ $active, theme }) =>
+    $active ? 'rgba(0, 74, 119, 0.25)' : theme.colors.panel2};
+  padding: 16px;
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  transition:
+    border-color ${({ theme }) => theme.transitions.fast},
+    background ${({ theme }) => theme.transitions.fast};
 `;
 
 export const CharacterTop = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 
   strong {
-    font-size: ${({ theme }) => theme.fontSizes.base + 1}px;
     font-family: ${({ theme }) => theme.fonts.heading};
+    font-size: 16px;
+    color: ${({ theme }) => theme.colors.textWhite};
   }
 `;
 
 export const CharacterMeta = styled.div`
-  font-size: ${({ theme }) => theme.fontSizes.xs}px;
-  color: ${({ theme }) => theme.colors.muted};
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  color: ${({ theme }) => theme.colors.teal};
 `;
 
 export const CharacterBio = styled.p`
   margin: 0;
   font-size: ${({ theme }) => theme.fontSizes.sm}px;
-  color: ${({ theme }) => theme.colors.textSoft};
+  color: ${({ theme }) => theme.colors.muted};
   line-height: 1.6;
 `;
 
@@ -158,17 +279,18 @@ export const CharacterActions = styled.div`
 
 export const SavedMsg = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.teal};
+  color: ${({ theme }) => theme.colors.primary};
   font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
 `;
 
 export const ApiKeyBox = styled.div`
   display: grid;
-  gap: 8px;
-  padding: ${({ theme }) => theme.spacing.sm}px;
-  border: 1px solid ${({ theme }) => theme.colors.line};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
-  background: ${({ theme }) => theme.colors.panel};
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.lg}px;
+  background: ${({ theme }) => theme.colors.background};
 `;
 
 export const ApiKeyHeader = styled.div`
@@ -182,15 +304,16 @@ export const ApiKeyHeader = styled.div`
 export const ApiKeyHint = styled.small`
   color: ${({ theme }) => theme.colors.muted};
   font-size: ${({ theme }) => theme.fontSizes.xs}px;
-  line-height: 1.5;
+  line-height: 1.55;
 `;
 
 export const EmptyHint = styled.p`
   margin: 0;
   color: ${({ theme }) => theme.colors.muted};
-  font-size: ${({ theme }) => theme.fontSizes.md}px;
-  padding: ${({ theme }) => theme.spacing.lg}px;
+  font-size: ${({ theme }) => theme.fontSizes.base}px;
+  padding: 36px 20px;
   border: 1px dashed ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.radii.md}px;
+  border-radius: ${({ theme }) => theme.radii.lg}px;
+  background: rgba(30, 31, 32, 0.7);
   text-align: center;
 `;

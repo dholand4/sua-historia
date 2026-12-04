@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import anistageLogo from '@/assets/anistage-logo.jpg';
 import { ButtonGlobal } from '@/components/buttonGlobal';
 import { useAuth } from '@/hooks/useAuth';
 import { buildPath } from '@/utils/buildPath';
@@ -9,9 +10,11 @@ import {
   HintText,
   Input,
   Label,
+  LoginBrandImg,
   LoginCard,
   LoginForm,
   LoginHeader,
+  LoginHeaderText,
   LoginViewport,
 } from './style';
 
@@ -44,8 +47,11 @@ export function LoginScreen() {
     <LoginViewport>
       <LoginCard>
         <LoginHeader>
-          <h1>Storyforge · Acesso</h1>
-          <p>Entre com seu login configurado no ambiente local.</p>
+          <LoginBrandImg src={anistageLogo} alt="Storyforge" />
+          <LoginHeaderText>
+            <h1>Storyforge · Acesso</h1>
+            <p>Entre com seu login configurado no ambiente local.</p>
+          </LoginHeaderText>
         </LoginHeader>
 
         <LoginForm onSubmit={(e) => void handleSubmit(e)}>

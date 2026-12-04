@@ -14,6 +14,12 @@ export interface IActionProgressEvent {
 }
 
 const STYLE_TRAINING = `Diretrizes de Treinamento Literário (padrão obrigatório):
+0. LINGUAGEM SIMPLES, CLARA E FÁCIL DE ENTENDER (REGRA OBRIGATÓRIA):
+   - Escreva sempre em português do Brasil natural, direto e fácil de compreender no dia a dia.
+   - EVITE palavras difíceis, raras, rebuscadas, antigas ou formais demais (como "escrutinar", "ignoto", "soturno", "lúgubre", "inóspito", "taciturno", "vislumbrar", "efêmero", "peremptório", "interlocutor", "alvitre", "semblante", "aquiescer", "perscrutar", "obnubilar", "exíguo", "inexorável", "recôndito").
+   - Troque termos difíceis por palavras comuns e claras (ex.: use "olhar com atenção" em vez de "escrutinar", "rosto" em vez de "semblante", "calado" em vez de "taciturno", "escuro/triste" em vez de "lúgubre", "concordar" em vez de "aquiescer", "ver" em vez de "vislumbrar").
+   - A história continua rica em detalhes, emoção e diálogo vivo, mas sempre com vocabulário acessível e gostoso de ler.
+
 1. EXTENSÃO E PROFUNDIDADE LITERÁRIA (REGRA CRÍTICA):
    - O campo \`narration\` DEVE respeitar o orçamento de tokens e a média de caracteres definidos pelo jogador para esta cena. Nunca entregue respostas secas de 2 ou 3 frases.
    - Construa a cena em camadas:
@@ -253,9 +259,10 @@ Regras inegociáveis do motor:
 
     const continuationSystem = `Você é o Narrador Literário do Storyforge.
 Escreva EXCLUSIVAMENTE a continuação direta e ininterrupta da cena em português (pt-BR), sem JSON, sem introduções meta e sem repetir acontecimentos ou falas já narrados.
+Use sempre palavras simples, claras e naturais do português do dia a dia (nunca use vocabulário difícil, raro, antigo ou rebuscado).
 Formate falas de qualquer personagem em linha separada exatamente como:
 Nome: Texto exato da fala.
-Descreva o ambiente, linguagem corporal, reações em cadeia dos demais personagens presentes e tensão crescente em parágrafos ricos e sensoriais.`;
+Descreva o ambiente, linguagem corporal, reações em cadeia dos demais personagens presentes e tensão crescente em parágrafos ricos, claros e fáceis de ler.`;
 
     for (let pass = 0; pass < maxPasses && accumulated.length < minTargetChars; pass++) {
       onProgress?.({

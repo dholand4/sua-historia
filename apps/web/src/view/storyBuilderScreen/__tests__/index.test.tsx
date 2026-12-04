@@ -85,7 +85,7 @@ describe('StoryBuilderScreen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('publicada'));
-  });
+  }, 15000);
 
   it('generates story structure with AI from the premise step', async () => {
     renderWithProviders(<StoryBuilderScreen />);

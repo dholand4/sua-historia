@@ -3,8 +3,8 @@ import type { IStyledCardProps } from './types';
 
 export const StyledCard = styled.article<IStyledCardProps>`
   background: ${({ theme }) => theme.colors.panel2};
-  border: 1px solid ${({ theme }) => theme.colors.line};
-  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.lg}px;
   padding: ${({ theme }) => theme.spacing.lg}px;
   min-width: 0;
 

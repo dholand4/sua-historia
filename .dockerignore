@@ -1,0 +1,13 @@
+.git
+.gitignore
+.agents
+node_modules
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+**/.env
+**/.env.*
+apps/api/data
+docs
+*.log

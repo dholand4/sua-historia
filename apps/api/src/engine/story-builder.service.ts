@@ -11,6 +11,7 @@ export class StoryBuilderService {
     const systemInstruction = `Você é o Story Builder do Storyforge.
 Converta a descrição livre do autor em um StoryBlueprint JSON estruturado em português (pt-BR).
 Regras:
+- Use sempre palavras simples, claras e fáceis de entender no português do dia a dia (evite termos difíceis, raros, rebuscados ou antigos).
 - Extraia gênero, tom, gancho inicial, crise global e trama política.
 - Gere pelo menos 3 regras do universo, 2 personagens com motivação própria, 2 locais (podendo estar em regiões/estados distintos), 3 atos (I, II, III) e 1 evento global com inevitability ('inevitable' | 'preventable' | 'optional').
 - Retorne APENAS JSON válido seguindo exatamente o formato esperado.`;

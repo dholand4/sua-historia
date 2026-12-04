@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { ResponseTokenTier } from '@storyforge/shared';
 import { ButtonGlobal } from '@/components/buttonGlobal';
 import { CardGlobal } from '@/components/cardGlobal';
+import { GeminiSparkleGlobal } from '@/components/geminiSparkleGlobal';
+import { IconGlobal } from '@/components/iconGlobal';
 import { ModalGlobal } from '@/components/modalGlobal';
 import { TagGlobal } from '@/components/tagGlobal';
 import { RESPONSE_TOKEN_OPTIONS } from '@/constants/responseTokens';
@@ -13,63 +15,78 @@ import { parseNarrativeText, type INarrativeSegment } from '@/utils/parseNarrati
 import { WorldDrawerPanel } from './WorldDrawerPanel';
 import {
   ActionTextarea,
-  BarInlineTools,
+  CenteredStateBox,
   ChatFeed,
-  CircleToolBtn,
-  CommandBar,
-  CommandDrawer,
-  CommandPill,
-  ComposerWrap,
-  DialogueLine,
+  ChoiceArrowCircle,
+  ChoiceEditBtn,
+  ChoiceRow,
+  ChoiceSendBtn,
+  CommandItemBtn,
+  CommandList,
+  ComposerDock,
+  ComposerForm,
+  ComposerInner,
+  ComposerToolbar,
+  DialogueParagraph,
+  DialoguePipe,
   EndingBanner,
-  ErrorBanner,
+  EpisodeDivider,
+  ErrorAlert,
   EventTags,
-  FooterKeyBtn,
-  FooterShortcuts,
-  HeaderActionBtn,
+  FeedWrapper,
+  HeaderAccent,
+  HeaderActions,
   HeaderBackBtn,
-  HeaderCenter,
-  HeaderClock,
   HeaderLeft,
-  HeaderMetaSep,
-  HeaderRight,
-  HeaderStoryTitle,
-  HeaderSubtitle,
-  HelpBlock,
-  NarrativeColumn,
+  HeaderMeta,
+  HeaderSubline,
+  HeaderTitle,
+  IconCloseBtn,
+  MainColumn,
+  NarrationParagraph,
   NarrativeInner,
-  NarratorMessage,
+  NarratorArticle,
   PhysicalAction,
-  PlayerMessage,
-  PlayerMessageBody,
+  PlayerAvatarBadge,
+  PlayerBubble,
+  PlayerNameLabel,
+  PlayerRow,
+  PlayerText,
+  PopoverCard,
+  PopoverHeader,
+  PrologueBody,
+  PrologueCard,
+  PrologueHeader,
+  PrologueSubBlock,
+  PrologueTagList,
+  PrologueTitle,
+  PrologueToggle,
   ResetConfirmText,
   ResetModalActions,
-  SendSquareBtn,
-  SpeakerName,
+  RpGuideGrid,
+  RpGuideItem,
+  ScrollDownBtn,
+  SendPrimaryBtn,
+  ShimmerBar,
+  SkeletonLine,
+  SliderHeaderRow,
+  SliderStopBtn,
+  SliderStops,
+  SpeakerStrong,
   SpokenQuote,
-  StatusBarLine,
-  StatusGlyph,
-  StreamingPreview,
-  StudioFooter,
-  StudioHeader,
-  StudioViewport,
-  SuggestionBadge,
-  SuggestionChip,
-  SuggestionDrawer,
-  SummaryCard,
-  SummaryHeader,
-  SummaryLabel,
-  SummaryList,
-  SummaryMeta,
-  SummarySection,
-  SummaryText,
-  SummaryToggle,
+  StageHeader,
+  StageViewport,
+  StoryThumbBadge,
+  StreamingBlock,
+  SuggestionsBlock,
+  SuggestionsToggleRow,
   SystemNotice,
-  ThinkingBanner,
-  ThinkingDots,
+  TextLinkBtn,
+  ThinkingRow,
   TokenSelect,
-  TurnParagraph,
-  WorkspaceBody,
+  ToolChipBtn,
+  ToolbarGroup,
+  TopActionBtn,
 } from './style';
 
 const THINKING_STEPS = [
@@ -78,18 +95,12 @@ const THINKING_STEPS = [
   'Gerando novos passos da narrativa...',
 ];
 
-function formatClock(date: Date): string {
-  return date.toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
+const TOKEN_STOPS: ResponseTokenTier[] = [800, 1200, 2400, 4000];
 
 function renderSegments(segments: INarrativeSegment[], keyPrefix: string) {
   return segments.map((seg, sIdx) => {
     if (seg.type === 'action') {
-      return <PhysicalAction key={`${keyPrefix}-${sIdx}`}>*{seg.value}*</PhysicalAction>;
+      return <PhysicalAction key={`${keyPrefix}-${sIdx}`}>{seg.value}</PhysicalAction>;
     }
     if (seg.type === 'speech') {
       return <SpokenQuote key={`${keyPrefix}-${sIdx}`}>“{seg.value}”</SpokenQuote>;
@@ -120,16 +131,17 @@ export function PlayScreen() {
 
   const [actionText, setActionText] = useState('');
   const [overrideTokens, setOverrideTokens] = useState<ResponseTokenTier | null>(null);
-  const [worldOpen, setWorldOpen] = useState(
-    () => (typeof window !== 'undefined' ? window.innerWidth > 1100 : true),
-  );
-  const [ideasOpen, setIdeasOpen] = useState(false);
+  const [worldOpen, setWorldOpen] = useState(false);
+  const [showAiSettings, setShowAiSettings] = useState(false);
+  const [ideasOpen, setIdeasOpen] = useState(true);
   const [commandsOpen, setCommandsOpen] = useState(false);
+  const [showRpGuide, setShowRpGuide] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [thinkingStep, setThinkingStep] = useState(0);
-  const [clockText, setClockText] = useState(() => formatClock(new Date()));
+  const [showScrollDown, setShowScrollDown] = useState(false);
+
+  const feedRef = useRef<HTMLDivElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -147,13 +159,6 @@ export function PlayScreen() {
     [session?.characters],
   );
 
-  // Relógio ao vivo no cabeçalho (igual OOC-Studio LNX)
-  useEffect(() => {
-    const id = window.setInterval(() => setClockText(formatClock(new Date())), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  // Atalhos globais estilo OOC-Studio LNX (F2 painel, F1 ajuda)
   useEffect(() => {
     const handleGlobalKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'F2') {
@@ -161,7 +166,7 @@ export function PlayScreen() {
         setWorldOpen((prev) => !prev);
       } else if (event.key === 'F1') {
         event.preventDefault();
-        setHelpOpen((prev) => !prev);
+        setShowRpGuide((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleGlobalKey);
@@ -173,14 +178,7 @@ export function PlayScreen() {
       feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     });
     return () => window.cancelAnimationFrame(id);
-  }, [
-    session?.turns.length,
-    sending,
-    pendingActionText,
-    partialNarration,
-    ideasOpen,
-    showCommandsDrawer,
-  ]);
+  }, [session?.turns.length, sending, pendingActionText, partialNarration]);
 
   useEffect(() => {
     if (!sending) return undefined;
@@ -190,13 +188,19 @@ export function PlayScreen() {
     return () => window.clearInterval(timer);
   }, [sending]);
 
+  const handleFeedScroll = () => {
+    const el = feedRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollDown(distance > 110);
+  };
+
   const insertWrappedToken = (wrapper: '*' | "'") => {
     const el = inputRef.current;
     if (!el) {
       setActionText((prev) => `${prev}${wrapper}${wrapper}`);
       return;
     }
-
     const start = el.selectionStart ?? actionText.length;
     const end = el.selectionEnd ?? actionText.length;
     const selected = actionText.slice(start, end);
@@ -212,15 +216,17 @@ export function PlayScreen() {
     });
   };
 
-  const submitAction = async () => {
-    if (!actionText.trim() || sending) return;
-    const text = actionText;
-    setActionText('');
-    setIdeasOpen(false);
+  const submitAction = async (directText?: string) => {
+    const text = directText ?? actionText;
+    if (!text.trim() || sending) return;
+    if (!directText) {
+      setActionText('');
+    }
     setCommandsOpen(false);
+    setShowAiSettings(false);
     setThinkingStep(0);
     const result = await sendAction(text, selectedTokens);
-    if (!result) {
+    if (!result && !directText) {
       setActionText(text);
     }
   };
@@ -248,68 +254,58 @@ export function PlayScreen() {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
       event.preventDefault();
       void submitAction();
-      return;
-    }
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      void submitAction();
     }
   };
 
   if (loading) {
     return (
-      <StudioViewport>
-        <StudioHeader>
-          <HeaderLeft>
-            <StatusGlyph aria-hidden="true">○</StatusGlyph>
-            <HeaderBackBtn type="button" onClick={() => navigate(buildPath('home'))}>
-              ← Voltar
-            </HeaderBackBtn>
-          </HeaderLeft>
-          <HeaderCenter>
-            <HeaderStoryTitle>Carregando...</HeaderStoryTitle>
-          </HeaderCenter>
-          <HeaderRight>
-            <HeaderClock>{clockText}</HeaderClock>
-          </HeaderRight>
-        </StudioHeader>
-        <ChatFeed>
-          <CardGlobal>
-            <p>Preparando cena...</p>
-          </CardGlobal>
-        </ChatFeed>
-      </StudioViewport>
+      <StageViewport>
+        <MainColumn>
+          <StageHeader>
+            <HeaderLeft>
+              <HeaderBackBtn type="button" onClick={() => navigate(buildPath('home'))}>
+                ← Voltar
+              </HeaderBackBtn>
+              <HeaderTitle>Carregando...</HeaderTitle>
+            </HeaderLeft>
+          </StageHeader>
+          <CenteredStateBox>
+            <CardGlobal>
+              <ThinkingRow>
+                <GeminiSparkleGlobal size={18} animate />
+                <span>Preparando cena...</span>
+              </ThinkingRow>
+            </CardGlobal>
+          </CenteredStateBox>
+        </MainColumn>
+      </StageViewport>
     );
   }
 
   if (!session) {
     return (
-      <StudioViewport>
-        <StudioHeader>
-          <HeaderLeft>
-            <StatusGlyph aria-hidden="true">○</StatusGlyph>
-            <HeaderBackBtn type="button" onClick={() => navigate(buildPath('home'))}>
-              ← Voltar
-            </HeaderBackBtn>
-          </HeaderLeft>
-          <HeaderCenter>
-            <HeaderStoryTitle>Sessão não encontrada</HeaderStoryTitle>
-          </HeaderCenter>
-          <HeaderRight>
-            <HeaderClock>{clockText}</HeaderClock>
-          </HeaderRight>
-        </StudioHeader>
-        <ChatFeed>
-          <CardGlobal>
-            <p>Essa partida ainda não existe ou foi limpa.</p>
-            <ButtonGlobal
-              label="Ir para Histórias"
-              variant="primary"
-              onClick={() => navigate(buildPath('home'))}
-            />
-          </CardGlobal>
-        </ChatFeed>
-      </StudioViewport>
+      <StageViewport>
+        <MainColumn>
+          <StageHeader>
+            <HeaderLeft>
+              <HeaderBackBtn type="button" onClick={() => navigate(buildPath('home'))}>
+                ← Voltar
+              </HeaderBackBtn>
+              <HeaderTitle>Sessão não encontrada</HeaderTitle>
+            </HeaderLeft>
+          </StageHeader>
+          <CenteredStateBox>
+            <CardGlobal>
+              <p>Essa partida ainda não existe ou foi limpa.</p>
+              <ButtonGlobal
+                label="Ir para Histórias"
+                variant="primary"
+                onClick={() => navigate(buildPath('home'))}
+              />
+            </CardGlobal>
+          </CenteredStateBox>
+        </MainColumn>
+      </StageViewport>
     );
   }
 
@@ -319,172 +315,222 @@ export function PlayScreen() {
     setConfirmReset(false);
     if (fresh) {
       setActionText('');
-      setIdeasOpen(false);
       setCommandsOpen(false);
       setSummaryExpanded(false);
       navigate(buildPath('play', { sessionId: fresh.id }), { replace: true });
     }
   };
 
-  const personaLabel = session.protagonistName || session.protagonistRole;
-  const sessionSubtitle = `${personaLabel} · ${session.worldState.currentLocation} (${session.worldState.region}) · Dia ${session.worldState.worldDay} · Turno ${session.turnCount}`;
+  const personaLabel = session.protagonistName || session.protagonistRole || 'Você';
   const activeRipplesCount = (session.worldState.worldRipples ?? []).length;
+  const tokenIndex = Math.max(0, TOKEN_STOPS.indexOf(selectedTokens));
+  const tokenFillPct = `${(tokenIndex / 3) * 100}%`;
+  const currentTokenMeta =
+    RESPONSE_TOKEN_OPTIONS.find((opt) => opt.tokens === selectedTokens) ??
+    RESPONSE_TOKEN_OPTIONS[0];
+
+  const renderNarratorParagraphs = (text: string, keyPrefix: string) =>
+    parseNarrativeText(text, knownSpeakers).map((paragraph, pIdx) =>
+      paragraph.speaker ? (
+        <DialogueParagraph key={`${keyPrefix}-p-${pIdx}`}>
+          <SpeakerStrong>{paragraph.speaker}</SpeakerStrong>
+          <DialoguePipe aria-hidden="true">|</DialoguePipe>
+          <span>「{renderSegments(paragraph.segments, `${keyPrefix}-${pIdx}`)}」</span>
+        </DialogueParagraph>
+      ) : (
+        <NarrationParagraph key={`${keyPrefix}-p-${pIdx}`}>
+          {renderSegments(paragraph.segments, `${keyPrefix}-${pIdx}`)}
+        </NarrationParagraph>
+      ),
+    );
 
   return (
-    <StudioViewport>
-      <StudioHeader>
-        <HeaderLeft>
-          <StatusGlyph aria-hidden="true">○</StatusGlyph>
-          <HeaderBackBtn type="button" onClick={() => navigate(buildPath('home'))}>
-            ← Voltar
-          </HeaderBackBtn>
-        </HeaderLeft>
+    <StageViewport>
+      <MainColumn>
+        <StageHeader>
+          <HeaderLeft>
+            <HeaderBackBtn type="button" onClick={() => navigate(buildPath('home'))}>
+              ← Voltar
+            </HeaderBackBtn>
+            <StoryThumbBadge>
+              <GeminiSparkleGlobal size={16} />
+            </StoryThumbBadge>
+            <HeaderMeta>
+              <HeaderTitle>{session.storyTitle}</HeaderTitle>
+              <HeaderSubline>
+                <span>{session.worldState.currentLocation}</span>
+                <span aria-hidden="true">·</span>
+                <span>Dia {session.worldState.worldDay}</span>
+                <span aria-hidden="true">·</span>
+                <HeaderAccent>Turno {session.turnCount}</HeaderAccent>
+              </HeaderSubline>
+            </HeaderMeta>
+          </HeaderLeft>
 
-        <HeaderCenter>
-          <HeaderStoryTitle>{session.storyTitle}</HeaderStoryTitle>
-          <HeaderMetaSep aria-hidden="true">—</HeaderMetaSep>
-          <HeaderSubtitle>{sessionSubtitle}</HeaderSubtitle>
-        </HeaderCenter>
+          <HeaderActions>
+            <TopActionBtn
+              type="button"
+              $active={showAiSettings}
+              onClick={() => setShowAiSettings((prev) => !prev)}
+            >
+              <IconGlobal name="sliders" size={14} />
+              Ajustes
+            </TopActionBtn>
 
-        <HeaderRight>
-          <HeaderActionBtn
-            type="button"
-            disabled={sending || resetting || undoing || session.turnCount <= 1}
-            onClick={() => void undoLastTurn()}
-          >
-            {undoing ? 'Desfazendo...' : 'Desfazer'}
-          </HeaderActionBtn>
-          <HeaderActionBtn
-            type="button"
-            disabled={sending || resetting || undoing}
-            onClick={() => setConfirmReset(true)}
-          >
-            Resetar
-          </HeaderActionBtn>
-          <HeaderActionBtn type="button" onClick={() => setWorldOpen(true)}>
-            {activeRipplesCount > 0 ? `Mundo vivo (${activeRipplesCount})` : 'Mundo vivo'}
-          </HeaderActionBtn>
-          <HeaderClock>{clockText}</HeaderClock>
-        </HeaderRight>
-      </StudioHeader>
+            <TopActionBtn
+              type="button"
+              disabled={sending || resetting || undoing || session.turnCount <= 1}
+              onClick={() => void undoLastTurn()}
+            >
+              <IconGlobal name="undo" size={14} />
+              {undoing ? 'Desfazendo...' : 'Desfazer'}
+            </TopActionBtn>
 
-      <WorkspaceBody>
-        <NarrativeColumn>
-          <ChatFeed aria-live="polite">
+            <TopActionBtn
+              type="button"
+              disabled={sending || resetting || undoing}
+              onClick={() => setConfirmReset(true)}
+            >
+              <IconGlobal name="rotateCcw" size={14} />
+              Resetar
+            </TopActionBtn>
+
+            <TopActionBtn
+              type="button"
+              $active={worldOpen}
+              onClick={() => setWorldOpen((prev) => !prev)}
+            >
+              <IconGlobal name={worldOpen ? 'panelRightClose' : 'panelRightOpen'} size={14} />
+              {activeRipplesCount > 0 ? `Mundo vivo (${activeRipplesCount})` : 'Mundo vivo'}
+            </TopActionBtn>
+          </HeaderActions>
+        </StageHeader>
+
+        <FeedWrapper>
+          <ChatFeed ref={feedRef} onScroll={handleFeedScroll} aria-live="polite">
             <NarrativeInner>
               {session.storySummary ? (
-                <SummaryCard aria-label="Sumário da história">
-                  <SummaryHeader>
-                    <SummaryLabel>
-                      Sumário ·{' '}
+                <PrologueCard aria-label="Sumário da história">
+                  <PrologueHeader>
+                    <PrologueTitle>
+                      <GeminiSparkleGlobal size={14} />
+                      Prólogo ·{' '}
                       {[session.storySummary.genre, session.storySummary.tone]
                         .filter(Boolean)
-                        .join(' · ')}
-                    </SummaryLabel>
-                    <SummaryToggle
+                        .join(' · ') || 'O que está acontecendo agora'}
+                    </PrologueTitle>
+                    <PrologueToggle
                       type="button"
                       onClick={() => setSummaryExpanded((prev) => !prev)}
                     >
-                      {summaryExpanded ? 'Recolher' : 'Expandir tudo'}
-                    </SummaryToggle>
-                  </SummaryHeader>
+                      {summaryExpanded ? 'Recolher' : 'Ler introdução'}
+                      <IconGlobal name={summaryExpanded ? 'chevronUp' : 'chevronDown'} size={14} />
+                    </PrologueToggle>
+                  </PrologueHeader>
 
-                  {session.storySummary.subtitle ? (
-                    <SummaryText>
-                      <strong>{session.storySummary.subtitle}</strong>
-                    </SummaryText>
+                  {session.storySummary.subtitle || summaryExpanded ? (
+                    <PrologueBody>
+                      {session.storySummary.subtitle ? (
+                        <p>{session.storySummary.subtitle}</p>
+                      ) : null}
+
+                      {summaryExpanded ? (
+                        <>
+                          {session.storySummary.premisePrompt ? (
+                            <p>{session.storySummary.premisePrompt}</p>
+                          ) : null}
+
+                          {session.storySummary.openingHook ||
+                          session.storySummary.globalCrisis ||
+                          session.storySummary.politicalPlot ? (
+                            <PrologueSubBlock>
+                              {session.storySummary.openingHook ? (
+                                <div>
+                                  <strong>Gatilho inicial:</strong> {session.storySummary.openingHook}
+                                </div>
+                              ) : null}
+                              {session.storySummary.globalCrisis ? (
+                                <div>
+                                  <strong>Crise no mundo:</strong> {session.storySummary.globalCrisis}
+                                </div>
+                              ) : null}
+                              {session.storySummary.politicalPlot ? (
+                                <div>
+                                  <strong>Trama central:</strong> {session.storySummary.politicalPlot}
+                                </div>
+                              ) : null}
+                            </PrologueSubBlock>
+                          ) : null}
+
+                          {session.storySummary.acts.length > 0 ? (
+                            <PrologueSubBlock>
+                              <strong>Etapas da história:</strong>
+                              {session.storySummary.acts.map((a) => (
+                                <div key={a.roman}>
+                                  • <strong>Ato {a.roman} — {a.title}:</strong> {a.summary}
+                                </div>
+                              ))}
+                            </PrologueSubBlock>
+                          ) : null}
+
+                          {session.storySummary.rules.length > 0 ? (
+                            <PrologueTagList>
+                              {session.storySummary.rules.map((rule) => {
+                                const label = typeof rule === 'string' ? rule : rule.label;
+                                const desc = typeof rule === 'string' ? undefined : rule.description;
+                                return (
+                                  <TagGlobal key={label}>
+                                    {desc ? `${label}: ${desc}` : label}
+                                  </TagGlobal>
+                                );
+                              })}
+                            </PrologueTagList>
+                          ) : null}
+                        </>
+                      ) : null}
+                    </PrologueBody>
                   ) : null}
-
-                  {summaryExpanded ? (
-                    <>
-                      <SummaryText>{session.storySummary.premisePrompt}</SummaryText>
-
-                      {session.storySummary.openingHook ||
-                      session.storySummary.globalCrisis ||
-                      session.storySummary.politicalPlot ? (
-                        <SummarySection>
-                          {session.storySummary.openingHook ? (
-                            <SummaryMeta>
-                              <strong>Gatilho inicial:</strong> {session.storySummary.openingHook}
-                            </SummaryMeta>
-                          ) : null}
-                          {session.storySummary.globalCrisis ? (
-                            <SummaryMeta>
-                              <strong>Crise no mundo:</strong> {session.storySummary.globalCrisis}
-                            </SummaryMeta>
-                          ) : null}
-                          {session.storySummary.politicalPlot ? (
-                            <SummaryMeta>
-                              <strong>Trama central:</strong> {session.storySummary.politicalPlot}
-                            </SummaryMeta>
-                          ) : null}
-                        </SummarySection>
-                      ) : null}
-
-                      {session.storySummary.acts.length > 0 ? (
-                        <SummarySection>
-                          <SummaryMeta>
-                            <strong>Etapas da história:</strong>
-                          </SummaryMeta>
-                          {session.storySummary.acts.map((a) => (
-                            <SummaryMeta key={a.roman}>
-                              • <strong>Ato {a.roman} — {a.title}:</strong> {a.summary}
-                            </SummaryMeta>
-                          ))}
-                        </SummarySection>
-                      ) : null}
-
-                      {session.storySummary.rules.length > 0 ? (
-                        <SummaryList>
-                          {session.storySummary.rules.map((rule) => {
-                            const label = typeof rule === 'string' ? rule : rule.label;
-                            const desc = typeof rule === 'string' ? undefined : rule.description;
-                            return (
-                              <TagGlobal key={label}>
-                                {desc ? `${label}: ${desc}` : label}
-                              </TagGlobal>
-                            );
-                          })}
-                        </SummaryList>
-                      ) : null}
-                    </>
-                  ) : null}
-                </SummaryCard>
+                </PrologueCard>
               ) : null}
+
+              <EpisodeDivider>
+                <span>
+                  Ato {session.worldState.currentAct} · {session.worldState.currentLocation}
+                </span>
+              </EpisodeDivider>
 
               {session.turns.map((turn) => {
                 if (turn.speaker === 'system') {
-                  return <SystemNotice key={turn.id}>{turn.text}</SystemNotice>;
+                  return (
+                    <SystemNotice key={turn.id}>
+                      <span>{turn.text}</span>
+                    </SystemNotice>
+                  );
                 }
 
                 if (turn.speaker === 'player') {
                   return (
-                    <PlayerMessage key={turn.id}>
-                      <PlayerMessageBody>
-                        {parseNarrativeText(turn.text, knownSpeakers).map((p, pIdx) => (
-                          <TurnParagraph key={`${turn.id}-p-${pIdx}`}>
-                            {renderSegments(p.segments, `${turn.id}-${pIdx}`)}
-                          </TurnParagraph>
-                        ))}
-                      </PlayerMessageBody>
-                    </PlayerMessage>
+                    <PlayerRow key={turn.id}>
+                      <PlayerBubble>
+                        <PlayerNameLabel>{personaLabel}</PlayerNameLabel>
+                        <PlayerText>
+                          {parseNarrativeText(turn.text, knownSpeakers).map((p, pIdx) => (
+                            <div key={`${turn.id}-p-${pIdx}`}>
+                              {renderSegments(p.segments, `${turn.id}-${pIdx}`)}
+                            </div>
+                          ))}
+                        </PlayerText>
+                      </PlayerBubble>
+                      <PlayerAvatarBadge>
+                        {(personaLabel.trim()[0] || 'V').toUpperCase()}
+                      </PlayerAvatarBadge>
+                    </PlayerRow>
                   );
                 }
 
                 return (
-                  <NarratorMessage key={turn.id}>
-                    {parseNarrativeText(turn.text, knownSpeakers).map((paragraph, pIdx) =>
-                      paragraph.speaker ? (
-                        <DialogueLine key={`${turn.id}-p-${pIdx}`}>
-                          <SpeakerName>{paragraph.speaker}</SpeakerName>
-                          {renderSegments(paragraph.segments, `${turn.id}-${pIdx}`)}
-                        </DialogueLine>
-                      ) : (
-                        <TurnParagraph key={`${turn.id}-p-${pIdx}`}>
-                          {renderSegments(paragraph.segments, `${turn.id}-${pIdx}`)}
-                        </TurnParagraph>
-                      ),
-                    )}
+                  <NarratorArticle key={turn.id}>
+                    {renderNarratorParagraphs(turn.text, turn.id)}
 
                     {showEngineEvents && turn.emittedEvents && turn.emittedEvents.length > 0 ? (
                       <EventTags>
@@ -494,37 +540,53 @@ export function PlayScreen() {
                         ))}
                       </EventTags>
                     ) : null}
-                  </NarratorMessage>
+                  </NarratorArticle>
                 );
               })}
 
               {pendingActionText ? (
-                <PlayerMessage>
-                  <PlayerMessageBody>
-                    {parseNarrativeText(pendingActionText, knownSpeakers).map((p, pIdx) => (
-                      <TurnParagraph key={`pending-${pIdx}`}>
-                        {renderSegments(p.segments, `pending-${pIdx}`)}
-                      </TurnParagraph>
-                    ))}
-                  </PlayerMessageBody>
-                </PlayerMessage>
+                <PlayerRow>
+                  <PlayerBubble>
+                    <PlayerNameLabel>{personaLabel}</PlayerNameLabel>
+                    <PlayerText>
+                      {parseNarrativeText(pendingActionText, knownSpeakers).map((p, pIdx) => (
+                        <div key={`pending-${pIdx}`}>
+                          {renderSegments(p.segments, `pending-${pIdx}`)}
+                        </div>
+                      ))}
+                    </PlayerText>
+                  </PlayerBubble>
+                  <PlayerAvatarBadge>
+                    {(personaLabel.trim()[0] || 'V').toUpperCase()}
+                  </PlayerAvatarBadge>
+                </PlayerRow>
               ) : null}
 
-              {partialNarration ? (
-                <StreamingPreview>
-                  {parseNarrativeText(partialNarration, knownSpeakers).map((paragraph, pIdx) =>
-                    paragraph.speaker ? (
-                      <DialogueLine key={`stream-p-${pIdx}`}>
-                        <SpeakerName>{paragraph.speaker}</SpeakerName>
-                        {renderSegments(paragraph.segments, `stream-${pIdx}`)}
-                      </DialogueLine>
-                    ) : (
-                      <TurnParagraph key={`stream-p-${pIdx}`}>
-                        {renderSegments(paragraph.segments, `stream-${pIdx}`)}
-                      </TurnParagraph>
-                    ),
+              {sending ? (
+                <StreamingBlock>
+                  <ShimmerBar />
+                  {partialNarration ? (
+                    <NarratorArticle>
+                      {renderNarratorParagraphs(partialNarration, 'stream')}
+                    </NarratorArticle>
+                  ) : (
+                    <>
+                      <SkeletonLine $width="75%" />
+                      <SkeletonLine $width="52%" />
+                    </>
                   )}
-                </StreamingPreview>
+                  <ThinkingRow role="status" aria-live="polite">
+                    <GeminiSparkleGlobal size={16} animate />
+                    <span>{streamPhase ?? THINKING_STEPS[thinkingStep]}</span>
+                  </ThinkingRow>
+                </StreamingBlock>
+              ) : null}
+
+              {error ? (
+                <ErrorAlert role="alert">
+                  <span>{error}</span>
+                  <ButtonGlobal label="Fechar" onClick={clearError} />
+                </ErrorAlert>
               ) : null}
 
               {session.status === 'completed' ? (
@@ -535,202 +597,271 @@ export function PlayScreen() {
             </NarrativeInner>
           </ChatFeed>
 
-          {error ? (
-            <ErrorBanner role="alert">
-              <span>{error}</span>
-              <ButtonGlobal label="Fechar" onClick={clearError} />
-            </ErrorBanner>
+          {showScrollDown ? (
+            <ScrollDownBtn
+              type="button"
+              onClick={() => feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
+            >
+              <IconGlobal name="arrowDown" size={14} />
+              Ir para o final
+            </ScrollDownBtn>
           ) : null}
+        </FeedWrapper>
 
-          <StatusBarLine>
-            {sending ? (
-              <ThinkingBanner role="status" aria-live="polite">
-                <ThinkingDots aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </ThinkingDots>
-                <span>{streamPhase ?? THINKING_STEPS[thinkingStep]}</span>
-              </ThinkingBanner>
-            ) : (
-              <span>
-                {session.worldState.currentLocation} ({session.worldState.region}) · Dia{' '}
-                {session.worldState.worldDay} · Turno {session.turnCount}
-              </span>
-            )}
-          </StatusBarLine>
+        <ComposerDock>
+          <ComposerInner>
+            {showAiSettings ? (
+              <PopoverCard>
+                <PopoverHeader>
+                  <div>
+                    <GeminiSparkleGlobal size={16} />
+                    Gemini · Tamanho da Resposta
+                  </div>
+                  <IconCloseBtn
+                    type="button"
+                    aria-label="Fechar ajustes"
+                    onClick={() => setShowAiSettings(false)}
+                  >
+                    <IconGlobal name="x" size={15} />
+                  </IconCloseBtn>
+                </PopoverHeader>
 
-          <ComposerWrap onSubmit={handleSubmit}>
+                <div>
+                  <SliderHeaderRow>
+                    <strong>{currentTokenMeta.fullLabel}</strong>
+                    <span>{currentTokenMeta.compactLabel}</span>
+                  </SliderHeaderRow>
+                </div>
+
+                <input
+                  type="range"
+                  min={0}
+                  max={3}
+                  step={1}
+                  value={tokenIndex}
+                  aria-label="Ajustar tamanho da resposta"
+                  style={{ '--slider-fill': tokenFillPct } as CSSProperties}
+                  onChange={(e) => {
+                    const stop = TOKEN_STOPS[Number(e.target.value)] ?? 800;
+                    handleChangeResponseTokens(stop);
+                  }}
+                  className="ooc-slider"
+                />
+
+                <SliderStops>
+                  {RESPONSE_TOKEN_OPTIONS.map((opt) => (
+                    <SliderStopBtn
+                      key={opt.tokens}
+                      type="button"
+                      $active={selectedTokens === opt.tokens}
+                      onClick={() => handleChangeResponseTokens(opt.tokens)}
+                    >
+                      {opt.compactLabel}
+                    </SliderStopBtn>
+                  ))}
+                </SliderStops>
+              </PopoverCard>
+            ) : null}
+
+            {showSuggestions && session.suggestedActions.length > 0 ? (
+              <SuggestionsBlock>
+                <SuggestionsToggleRow>
+                  <TextLinkBtn type="button" onClick={() => setIdeasOpen((prev) => !prev)}>
+                    {ideasOpen ? 'Ocultar sugestões' : 'Mostrar sugestões'}
+                  </TextLinkBtn>
+                </SuggestionsToggleRow>
+
+                {ideasOpen
+                  ? session.suggestedActions.map((suggestion, idx) => (
+                      <ChoiceRow key={`${suggestion}-${idx}`}>
+                        <ChoiceEditBtn
+                          type="button"
+                          disabled={sending}
+                          aria-label="Editar sugestão antes de enviar"
+                          title="Editar sugestão na caixa de texto"
+                          onClick={() => {
+                            setActionText(suggestion);
+                            inputRef.current?.focus();
+                          }}
+                        >
+                          <IconGlobal name="pencil" size={14} />
+                        </ChoiceEditBtn>
+
+                        <ChoiceSendBtn
+                          type="button"
+                          disabled={sending}
+                          onClick={() => void submitAction(suggestion)}
+                        >
+                          <span>
+                            {renderSegments(
+                              parseNarrativeText(suggestion, knownSpeakers)[0]?.segments ?? [
+                                { type: 'text', value: suggestion },
+                              ],
+                              `idea-${idx}`,
+                            )}
+                          </span>
+                          <ChoiceArrowCircle aria-hidden="true">
+                            <IconGlobal name="arrowUp" size={14} />
+                          </ChoiceArrowCircle>
+                        </ChoiceSendBtn>
+                      </ChoiceRow>
+                    ))
+                  : null}
+              </SuggestionsBlock>
+            ) : null}
+
             {showCommandsDrawer ? (
-              <CommandDrawer aria-label="Comandos da história">
-                {storyCommands.map((cmd) => (
-                  <CommandPill
-                    key={cmd.command}
-                    type="button"
-                    onClick={() => {
-                      setActionText(cmd.command);
-                      setCommandsOpen(false);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    <strong>{cmd.command}</strong>
-                    {cmd.description ? <span>{cmd.description}</span> : null}
-                  </CommandPill>
-                ))}
-              </CommandDrawer>
+              <PopoverCard aria-label="Comandos da história">
+                <PopoverHeader>
+                  <div>Comandos Rápidos</div>
+                  <IconCloseBtn type="button" onClick={() => setCommandsOpen(false)}>
+                    <IconGlobal name="x" size={14} />
+                  </IconCloseBtn>
+                </PopoverHeader>
+                <CommandList>
+                  {storyCommands.map((cmd) => (
+                    <CommandItemBtn
+                      key={cmd.command}
+                      type="button"
+                      onClick={() => {
+                        setActionText(cmd.command);
+                        setCommandsOpen(false);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <strong>{cmd.command}</strong>
+                      {cmd.description ? <span>{cmd.description}</span> : null}
+                    </CommandItemBtn>
+                  ))}
+                </CommandList>
+              </PopoverCard>
             ) : null}
 
-            {showSuggestions && ideasOpen && session.suggestedActions.length > 0 ? (
-              <SuggestionDrawer>
-                {session.suggestedActions.map((suggestion, idx) => (
-                  <SuggestionChip
-                    key={suggestion}
+            {showRpGuide ? (
+              <PopoverCard>
+                <PopoverHeader>
+                  <div>Símbolos de Interpretação (RP)</div>
+                  <IconCloseBtn
                     type="button"
-                    onClick={() => {
-                      setActionText(suggestion);
-                      setIdeasOpen(false);
-                      inputRef.current?.focus();
-                    }}
+                    aria-label="Fechar guia RP"
+                    onClick={() => setShowRpGuide(false)}
                   >
-                    <SuggestionBadge>Ideia {String.fromCharCode(65 + idx)}</SuggestionBadge>
-                    <span>
-                      {renderSegments(
-                        parseNarrativeText(suggestion, knownSpeakers)[0]?.segments ?? [
-                          { type: 'text', value: suggestion },
-                        ],
-                        `idea-${idx}`,
-                      )}
-                    </span>
-                  </SuggestionChip>
-                ))}
-              </SuggestionDrawer>
+                    <IconGlobal name="x" size={14} />
+                  </IconCloseBtn>
+                </PopoverHeader>
+                <RpGuideGrid>
+                  <RpGuideItem>
+                    <code>*ação*</code> — Gesto físico ou movimento
+                  </RpGuideItem>
+                  <RpGuideItem>
+                    <code>&apos;fala&apos;</code> — Fala direta em voz alta
+                  </RpGuideItem>
+                  <RpGuideItem>
+                    <code>Ctrl+Enter</code> — Envia a ação imediatamente
+                  </RpGuideItem>
+                  <RpGuideItem>
+                    <code>Enter</code> — Quebra linha no texto · <code>F2</code> Painel OOC
+                  </RpGuideItem>
+                </RpGuideGrid>
+              </PopoverCard>
             ) : null}
 
-            <CommandBar>
+            <ComposerForm onSubmit={handleSubmit}>
               <ActionTextarea
                 ref={inputRef}
                 id="freeActionInput"
                 aria-label="O que você faz?"
-                rows={1}
+                rows={2}
                 value={actionText}
                 onChange={(e) => setActionText(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder='O que você faz?  ("fala" · *ação/intenção* · /ajuda)'
+                disabled={sending}
+                placeholder="Fale direto ou use *ação* e 'fala' (Enter quebra linha · Ctrl+Enter envia)"
               />
 
-              <BarInlineTools>
-                <CircleToolBtn
-                  type="button"
-                  aria-label="Inserir ação física"
-                  title="Inserir *ação física*"
-                  onClick={() => insertWrappedToken('*')}
-                >
-                  *
-                </CircleToolBtn>
-
-                <CircleToolBtn
-                  type="button"
-                  aria-label="Inserir fala"
-                  title="Inserir 'fala do personagem'"
-                  onClick={() => insertWrappedToken("'")}
-                >
-                  “”
-                </CircleToolBtn>
-
-                {storyCommands.length > 0 ? (
-                  <CircleToolBtn
-                    type="button"
-                    $active={showCommandsDrawer}
-                    aria-label="Mostrar comandos da história"
-                    title="Comandos rápidos (/)"
-                    onClick={() => {
-                      setCommandsOpen((prev) => !prev);
-                      setIdeasOpen(false);
-                    }}
+              <ComposerToolbar>
+                <ToolbarGroup>
+                  <TokenSelect
+                    aria-label="Tamanho da resposta"
+                    title="Orçamento de tokens e média de caracteres por resposta"
+                    value={selectedTokens}
+                    onChange={(e) =>
+                      handleChangeResponseTokens(Number(e.target.value) as ResponseTokenTier)
+                    }
                   >
-                    /
-                  </CircleToolBtn>
-                ) : null}
+                    {RESPONSE_TOKEN_OPTIONS.map((opt) => (
+                      <option key={opt.tokens} value={opt.tokens}>
+                        {opt.compactLabel}
+                      </option>
+                    ))}
+                  </TokenSelect>
 
-                {showSuggestions && session.suggestedActions.length > 0 ? (
-                  <CircleToolBtn
+                  {storyCommands.length > 0 ? (
+                    <ToolChipBtn
+                      type="button"
+                      $active={showCommandsDrawer}
+                      $accent="purple"
+                      aria-label="Mostrar comandos da história"
+                      title="Comandos rápidos (/)"
+                      onClick={() => {
+                        setCommandsOpen((prev) => !prev);
+                      }}
+                    >
+                      <IconGlobal name="slash" size={12} />
+                      Comandos
+                    </ToolChipBtn>
+                  ) : null}
+
+                  <ToolChipBtn
                     type="button"
-                    $active={ideasOpen}
-                    aria-label="Mostrar ideias de ação"
-                    title="Sugestões de ação"
-                    onClick={() => {
-                      setIdeasOpen((prev) => !prev);
-                      setCommandsOpen(false);
-                    }}
+                    aria-label="Inserir ação física"
+                    title="Inserir *ação física*"
+                    onClick={() => insertWrappedToken('*')}
                   >
-                    ✦
-                  </CircleToolBtn>
-                ) : null}
+                    *ação*
+                  </ToolChipBtn>
 
-                <TokenSelect
-                  aria-label="Tamanho da resposta"
-                  title="Orçamento de tokens e média de caracteres por resposta"
-                  value={selectedTokens}
-                  onChange={(e) =>
-                    handleChangeResponseTokens(Number(e.target.value) as ResponseTokenTier)
-                  }
-                >
-                  {RESPONSE_TOKEN_OPTIONS.map((opt) => (
-                    <option key={opt.tokens} value={opt.tokens}>
-                      {opt.compactLabel}
-                    </option>
-                  ))}
-                </TokenSelect>
+                  <ToolChipBtn
+                    type="button"
+                    $accent="cyan"
+                    aria-label="Inserir fala"
+                    title="Inserir 'fala'"
+                    onClick={() => insertWrappedToken("'")}
+                  >
+                    &apos;fala&apos;
+                  </ToolChipBtn>
 
-                <SendSquareBtn
+                  <ToolChipBtn
+                    type="button"
+                    $active={showRpGuide}
+                    aria-label="Ver guia de símbolos RP"
+                    title="Guia rápido de escrita (F1)"
+                    onClick={() => setShowRpGuide((prev) => !prev)}
+                  >
+                    <IconGlobal name="helpCircle" size={14} />
+                  </ToolChipBtn>
+                </ToolbarGroup>
+
+                <SendPrimaryBtn
                   type="submit"
                   aria-label="Enviar ação"
                   disabled={sending || !actionText.trim()}
                 >
-                  →
-                </SendSquareBtn>
-              </BarInlineTools>
-            </CommandBar>
-          </ComposerWrap>
-        </NarrativeColumn>
+                  <IconGlobal name="send" size={14} />
+                  Enviar
+                </SendPrimaryBtn>
+              </ComposerToolbar>
+            </ComposerForm>
+          </ComposerInner>
+        </ComposerDock>
+      </MainColumn>
 
-        <WorldDrawerPanel
-          open={worldOpen}
-          session={session}
-          showNpcThoughts={showNpcThoughts}
-          onClose={() => setWorldOpen(false)}
-        />
-      </WorkspaceBody>
-
-      <StudioFooter aria-label="Barra de atalhos">
-        <FooterShortcuts>
-          <FooterKeyBtn type="button" onClick={() => navigate(buildPath('home'))}>
-            <kbd>^q</kbd> Histórias
-          </FooterKeyBtn>
-          <FooterKeyBtn type="button" onClick={() => navigate(buildPath('studio'))}>
-            <kbd>^n</kbd> Estúdio
-          </FooterKeyBtn>
-          <FooterKeyBtn type="button" onClick={() => setWorldOpen((prev) => !prev)}>
-            <kbd>f2</kbd> Painel
-          </FooterKeyBtn>
-          <FooterKeyBtn
-            type="button"
-            disabled={sending || resetting || undoing || session.turnCount <= 1}
-            onClick={() => void undoLastTurn()}
-          >
-            <kbd>^z</kbd> Desfazer
-          </FooterKeyBtn>
-          <FooterKeyBtn type="button" onClick={() => setHelpOpen(true)}>
-            <kbd>f1</kbd> Ajuda
-          </FooterKeyBtn>
-        </FooterShortcuts>
-
-        <FooterShortcuts>
-          <FooterKeyBtn type="button" onClick={() => setIdeasOpen((prev) => !prev)}>
-            <kbd>↵</kbd> Enviar · <kbd>⇧↵</kbd> Quebra
-          </FooterKeyBtn>
-        </FooterShortcuts>
-      </StudioFooter>
+      <WorldDrawerPanel
+        open={worldOpen}
+        session={session}
+        showNpcThoughts={showNpcThoughts}
+        onClose={() => setWorldOpen(false)}
+      />
 
       <ModalGlobal
         open={confirmReset}
@@ -761,37 +892,6 @@ export function PlayScreen() {
           mudanças nas relações desta partida serão reiniciados para o Turno 1.
         </ResetConfirmText>
       </ModalGlobal>
-
-      <ModalGlobal
-        open={helpOpen}
-        size="compact"
-        title="Ajuda · Atalhos & Escrita"
-        subtitle="Comandos e convenções do modo OOC-Studio"
-        onClose={() => setHelpOpen(false)}
-      >
-        <HelpBlock>
-          <div>
-            <strong>Como escrever sua ação:</strong>
-            <br />
-            <code>&quot;fala&quot;</code> ou <code>&apos;fala&apos;</code> = diálogo dito em voz
-            alta pelo protagonista.
-            <br />
-            <code>*ação*</code> = gesto físico, movimento ou intenção observável.
-          </div>
-          <div>
-            <strong>Atalhos:</strong>
-            <br />
-            <code>F2</code> alterna o painel lateral · <code>F1</code> abre esta ajuda ·{' '}
-            <code>Enter</code> envia · <code>Shift+Enter</code> quebra linha.
-          </div>
-          <div>
-            <strong>Mundo vivo:</strong>
-            <br />
-            Ações políticas (como a queda de um governante em outro estado) propagam notícias com
-            atraso realista e geram sucessão de poder visível no painel lateral.
-          </div>
-        </HelpBlock>
-      </ModalGlobal>
-    </StudioViewport>
+    </StageViewport>
   );
 }

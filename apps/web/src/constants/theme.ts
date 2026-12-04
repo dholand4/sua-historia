@@ -1,4 +1,4 @@
-// Design tokens alinhados ao visual do OOC-Studio LNX (ooc/ui.py + preview.png)
+// Design tokens 100% alinhados ao visual Material 3 Dark × Gemini Spectrum do AniStage
 export const breakpoints = {
   mobile: 560,
   tablet: 820,
@@ -13,44 +13,71 @@ const media = {
   desktop: `@media (min-width: ${breakpoints.desktop}px)`,
 } as const;
 
-const MONO_STACK =
-  "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+const SANS_STACK = "'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif";
+const DISPLAY_STACK = "'Outfit', ui-sans-serif, system-ui, -apple-system, sans-serif";
+const MONO_STACK = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
 
 export const theme = {
   colors: {
-    background: '#0e1014',
-    sidebar: '#12141a',
-    panel: '#12141a',
-    panel2: '#14171f',
-    panel3: '#151821',
-    inputBg: '#0f1116',
-    line: '#262b38',
-    border: '#2a3040',
-    borderStrong: '#3a4157',
-    inputBorder: '#2f3547',
-    keyBg: '#232838',
-    text: '#dfe3ee',
-    textSoft: '#a9b0c4',
-    muted: '#7a8093',
-    subtle: '#6f7691',
-    primary: '#8b7bd8',
-    primaryLight: '#b9a6ff',
-    primaryContrast: '#0e1014',
-    label: '#9a8fe0',
-    secondary: '#151821',
-    secondaryHover: '#232838',
-    teal: '#7fe0c8',
-    purple: '#b9a6ff',
-    gold: '#ffd479',
-    goldLine: '#4a3f22',
-    red: '#ff8087',
-    cyan: '#7fe0c8',
-    green: '#7fe0c8',
-    overlay: '#000000a6',
+    // Superfícies Material 3 Dark (AniStage)
+    background: '#131314',
+    sidebar: '#1E1F20',
+    panel: '#1B1C1D',
+    panel2: '#1E1F20',
+    panel3: '#282A2C',
+    inputBg: '#131314',
+
+    // Bordas e divisores
+    line: '#333537',
+    border: '#333537',
+    borderStrong: '#444746',
+    inputBorder: '#333537',
+    keyBg: '#282A2C',
+
+    // Tipografia
+    text: '#E3E3E3',
+    textWhite: '#FFFFFF',
+    textSoft: '#C4C7C5',
+    muted: '#9AA0A6',
+    subtle: '#8E918F',
+    dim: '#68686D',
+    prose: '#8E8E93',
+
+    // Gemini Spectrum & Material 3 Tonal Primary
+    primary: '#A8C7FA',
+    primaryLight: '#C2E7FF',
+    primaryContrast: '#062E6F',
+    tonalContainer: '#004A77',
+    tonalContainerText: '#C2E7FF',
+    geminiBlue: '#4C8BF5',
+    label: '#A8C7FA',
+
+    // Secundários e estados
+    secondary: '#282A2C',
+    secondaryHover: '#333537',
+
+    // Acentos semânticos (AniStage Gemini Spectrum)
+    teal: '#7FCFFF',
+    cyan: '#7FCFFF',
+    purple: '#C58AF9',
+    gold: '#FCD34D',
+    goldLine: '#FCD34D55',
+    red: '#F28B82',
+    green: '#7FCFFF',
+    overlay: 'rgba(0, 0, 0, 0.75)',
+  },
+  gradients: {
+    ambientBackdrop:
+      'radial-gradient(60% 45% at 15% 0%, rgba(76, 139, 245, 0.08) 0%, transparent 70%), radial-gradient(50% 40% at 85% 0%, rgba(155, 114, 203, 0.07) 0%, transparent 72%)',
+    shimmer:
+      'linear-gradient(90deg, #4C8BF5 0%, #9B72CB 33%, #D96570 66%, #4C8BF5 100%)',
+    textSpectrum: 'linear-gradient(90deg, #A8C7FA 0%, #C58AF9 52%, #F28B82 100%)',
+    coverFallback: 'linear-gradient(135deg, #1B1C1D 0%, rgba(0, 74, 119, 0.35) 55%, #131314 100%)',
+    affinityBar: 'linear-gradient(90deg, #4C8BF5 0%, #C58AF9 100%)',
   },
   fonts: {
-    body: MONO_STACK,
-    heading: MONO_STACK,
+    body: SANS_STACK,
+    heading: DISPLAY_STACK,
     mono: MONO_STACK,
   },
   fontSizes: {
@@ -79,23 +106,26 @@ export const theme = {
     xxl: 44,
   },
   radii: {
-    sm: 4,
-    md: 6,
-    lg: 6,
-    xl: 8,
-    pill: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    pill: 9999,
   },
   shadows: {
-    card: '0 16px 48px rgba(0, 0, 0, 0.55)',
-    drawer: '16px 0 48px rgba(0, 0, 0, 0.6)',
-    composer: '0 4px 18px rgba(0, 0, 0, 0.35)',
+    card: '0 20px 50px rgba(0, 0, 0, 0.55)',
+    drawer: '0 16px 48px rgba(0, 0, 0, 0.65)',
+    cta: '0 1px 10px rgba(168, 199, 250, 0.16)',
+    composer: '0 0 0 1px rgba(168, 199, 250, 0.22), 0 10px 28px rgba(76, 139, 245, 0.12)',
   },
   transitions: {
-    fast: '0.15s ease',
+    fast: '150ms cubic-bezier(0.16, 1, 0.3, 1)',
   },
   layout: {
-    sidebarWidth: 248,
+    sidebarWidth: 252,
+    sidebarCollapsedWidth: 68,
     containerMaxWidth: 1280,
+    chatMaxWidth: 740,
   },
   breakpoints,
   media,

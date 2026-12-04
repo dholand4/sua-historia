@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { IStory } from '@storyforge/shared';
 import { AppShellGlobal } from '@/components/appShellGlobal';
 import { ButtonGlobal } from '@/components/buttonGlobal';
+import { GeminiSparkleGlobal } from '@/components/geminiSparkleGlobal';
+import { IconGlobal } from '@/components/iconGlobal';
 import { ModalGlobal } from '@/components/modalGlobal';
 import { TagGlobal } from '@/components/tagGlobal';
+import { useGameSession } from '@/hooks/useGameSession';
 import { useStories } from '@/hooks/useStories';
 import { useStoryForm, type StoryStepId } from '@/hooks/useStoryForm';
 import { buildPath } from '@/utils/buildPath';
@@ -17,20 +20,36 @@ import {
   EditorCanvas,
   EmptyStudio,
   Feedback,
+  FilterGroup,
+  FilterTabBtn,
   FooterNavButtons,
   FooterStatus,
   LegalHint,
   RequiredMark,
+  StatCounter,
+  StatDivider,
   StepChevron,
   StepPill,
   StepperNav,
   StoriesGrid,
+  StoryRowLeft,
   StudioCardActions,
   StudioCardCover,
+  StudioCardInfo,
   StudioCardTop,
+  StudioCoverFallback,
+  StudioEyebrowRow,
+  StudioIntro,
+  StudioSearchInput,
+  StudioStack,
+  StudioStatsStrip,
   StudioStoryCard,
+  StudioSummaryBand,
+  StudioToolbar,
 } from './style';
 import type { IStepOption } from './types';
+
+type StudioFilter = 'all' | 'published' | 'draft';
 
 const STEPS: IStepOption[] = [
   { id: 'profile', label: 'Perfil', required: true },
@@ -55,6 +74,7 @@ export function StoryBuilderScreen() {
     publishStory,
     deleteStory,
   } = useStories({ mineOnly: true });
+  const { sessions } = useGameSession();
 
   const form = useStoryForm({ saveDraft, publishStory });
   const { loadStory, resetEmpty } = form;
@@ -63,6 +83,8 @@ export function StoryBuilderScreen() {
   const [storyToDelete, setStoryToDelete] = useState<IStory | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StudioFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const openEditorWithStory = useCallback(
     (story: IStory) => {
@@ -131,6 +153,26 @@ export function StoryBuilderScreen() {
     }
   };
 
+  const publishedCount = useMemo(
+    () => stories.filter((s) => s.status === 'published').length,
+    [stories],
+  );
+  const draftCount = stories.length - publishedCount;
+
+  const filteredStories = useMemo(() => {
+    const q = searchQuery.trim().toLocaleLowerCase('pt-BR');
+    return stories.filter((s) => {
+      if (statusFilter === 'published' && s.status !== 'published') return false;
+      if (statusFilter === 'draft' && s.status !== 'draft') return false;
+      if (!q) return true;
+      return (
+        s.title.toLocaleLowerCase('pt-BR').includes(q) ||
+        s.subtitle.toLocaleLowerCase('pt-BR').includes(q) ||
+        s.blueprint.genre.toLocaleLowerCase('pt-BR').includes(q)
+      );
+    });
+  }, [stories, statusFilter, searchQuery]);
+
   const currentStepIdx = STEPS.findIndex((s) => s.id === form.activeStep);
   const goToStep = (step: StoryStepId) => form.setActiveStep(step);
   const prevStep = currentStepIdx > 0 ? STEPS[currentStepIdx - 1] : undefined;
@@ -140,53 +182,136 @@ export function StoryBuilderScreen() {
     <AppShellGlobal
       title="Estúdio"
       eyebrow="Suas histórias criadas"
+      recentSessions={sessions}
       actions={
         <ButtonGlobal label="+ Nova história" variant="primary" onClick={openModalForNewStory} />
       }
     >
-      {loading ? (
-        <EmptyStudio>Carregando histórias...</EmptyStudio>
-      ) : stories.length === 0 ? (
-        <EmptyStudio>
-          <span>Nenhuma história criada no Estúdio ainda.</span>
-          <ButtonGlobal
-            label="+ Criar primeira história"
-            variant="primary"
-            onClick={openModalForNewStory}
-          />
-        </EmptyStudio>
-      ) : (
-        <StoriesGrid>
-          {stories.map((story) => (
-            <StudioStoryCard key={story.id}>
-              {story.coverImage ? (
-                <StudioCardCover src={story.coverImage} alt={`Capa de ${story.title}`} />
-              ) : null}
+      <StudioStack>
+        <StudioSummaryBand>
+          <StudioIntro>
+            <StudioEyebrowRow>
+              <GeminiSparkleGlobal size={14} />
+              <span>Estúdio de Histórias OOC</span>
+            </StudioEyebrowRow>
+            <h2>Crie e gerencie seus universos jogáveis</h2>
+            <p>
+              Monte a capa, escreva a abertura, defina elenco, atributos, Livro-Chave e publique
+              para jogar com a IA.
+            </p>
+          </StudioIntro>
 
-              <StudioCardTop>
-                <TagGlobal tone={story.status === 'published' ? 'gold' : 'purple'}>
-                  {story.status === 'published' ? `Publicada v${story.version}` : 'Rascunho'}
-                </TagGlobal>
-                {story.blueprint.genre ? (
-                  <TagGlobal tone="neutral">{story.blueprint.genre}</TagGlobal>
-                ) : null}
-              </StudioCardTop>
+          <StudioStatsStrip>
+            <StatCounter>
+              <span>Criadas</span>
+              <strong>{stories.length}</strong>
+            </StatCounter>
+            <StatDivider />
+            <StatCounter $accent="primary">
+              <span>Publicadas</span>
+              <strong>{publishedCount}</strong>
+            </StatCounter>
+            <StatDivider />
+            <StatCounter $accent="purple">
+              <span>Rascunhos</span>
+              <strong>{draftCount}</strong>
+            </StatCounter>
+          </StudioStatsStrip>
+        </StudioSummaryBand>
 
-              <h2>{story.title}</h2>
-              <p>{story.subtitle || story.premisePrompt || 'Sem descrição curta.'}</p>
+        {stories.length > 0 ? (
+          <StudioToolbar>
+            <FilterGroup>
+              <FilterTabBtn
+                type="button"
+                $active={statusFilter === 'all'}
+                onClick={() => setStatusFilter('all')}
+              >
+                Todas ({stories.length})
+              </FilterTabBtn>
+              <FilterTabBtn
+                type="button"
+                $active={statusFilter === 'published'}
+                onClick={() => setStatusFilter('published')}
+              >
+                Publicadas ({publishedCount})
+              </FilterTabBtn>
+              <FilterTabBtn
+                type="button"
+                $active={statusFilter === 'draft'}
+                onClick={() => setStatusFilter('draft')}
+              >
+                Rascunhos ({draftCount})
+              </FilterTabBtn>
+            </FilterGroup>
 
-              <StudioCardActions>
-                <ButtonGlobal
-                  label="Editar"
-                  variant="primary"
-                  onClick={() => openEditorWithStory(story)}
-                />
-                <ButtonGlobal label="Excluir" onClick={() => setStoryToDelete(story)} />
-              </StudioCardActions>
-            </StudioStoryCard>
-          ))}
-        </StoriesGrid>
-      )}
+            <StudioSearchInput
+              type="search"
+              aria-label="Filtrar histórias criadas"
+              placeholder="Buscar título ou gênero..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </StudioToolbar>
+        ) : null}
+
+        {loading ? (
+          <EmptyStudio>Carregando histórias...</EmptyStudio>
+        ) : filteredStories.length === 0 ? (
+          <EmptyStudio>
+            <IconGlobal name="bookOpen" size={30} />
+            <span>
+              {stories.length === 0
+                ? 'Nenhuma história criada no Estúdio ainda.'
+                : 'Nenhuma história corresponde ao filtro.'}
+            </span>
+            <ButtonGlobal
+              label="+ Criar primeira história"
+              variant="primary"
+              onClick={openModalForNewStory}
+            />
+          </EmptyStudio>
+        ) : (
+          <StoriesGrid>
+            {filteredStories.map((story) => (
+              <StudioStoryCard key={story.id}>
+                <StoryRowLeft>
+                  {story.coverImage ? (
+                    <StudioCardCover src={story.coverImage} alt={`Capa de ${story.title}`} />
+                  ) : (
+                    <StudioCoverFallback>
+                      <IconGlobal name="bookOpen" size={24} />
+                    </StudioCoverFallback>
+                  )}
+
+                  <StudioCardInfo>
+                    <StudioCardTop>
+                      <TagGlobal tone={story.status === 'published' ? 'gold' : 'purple'}>
+                        {story.status === 'published' ? `Publicada v${story.version}` : 'Rascunho'}
+                      </TagGlobal>
+                      {story.blueprint.genre ? (
+                        <TagGlobal tone="teal">{story.blueprint.genre}</TagGlobal>
+                      ) : null}
+                    </StudioCardTop>
+
+                    <h2>{story.title}</h2>
+                    <p>{story.subtitle || story.premisePrompt || 'Sem descrição curta.'}</p>
+                  </StudioCardInfo>
+                </StoryRowLeft>
+
+                <StudioCardActions>
+                  <ButtonGlobal
+                    label="Editar"
+                    variant="primary"
+                    onClick={() => openEditorWithStory(story)}
+                  />
+                  <ButtonGlobal label="Excluir" onClick={() => setStoryToDelete(story)} />
+                </StudioCardActions>
+              </StudioStoryCard>
+            ))}
+          </StoriesGrid>
+        )}
+      </StudioStack>
 
       <ModalGlobal
         open={modalOpen}

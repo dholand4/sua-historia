@@ -37,11 +37,12 @@ describe('HomeScreen', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText('A Praga do Sono Pálido')).toBeInTheDocument(),
+      expect(screen.getAllByText('A Praga do Sono Pálido').length).toBeGreaterThanOrEqual(1),
     );
     expect(screen.queryByText('Rascunho Secreto')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('A Praga do Sono Pálido'));
+    const cards = screen.getAllByText('A Praga do Sono Pálido');
+    await userEvent.click(cards[cards.length - 1]);
     await waitFor(() => expect(screen.getByText('Chat aberto')).toBeInTheDocument());
   });
 });

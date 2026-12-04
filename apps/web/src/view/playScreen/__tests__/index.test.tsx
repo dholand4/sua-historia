@@ -223,4 +223,28 @@ describe('PlayScreen', () => {
       expect(screen.queryByText('Minha fala importante.')).not.toBeInTheDocument(),
     );
   });
+
+  it('inserts newline on Enter and only sends on Ctrl+Enter', async () => {
+    const spy = vi.spyOn(sessionService, 'sendAction');
+
+    renderPlayRoute(sessionId);
+    await waitFor(() => expect(screen.getByLabelText('O que você faz?')).toBeInTheDocument());
+
+    const input = screen.getByLabelText('O que você faz?');
+    await userEvent.type(input, 'Primeira linha{Enter}Segunda linha');
+
+    expect(spy).not.toHaveBeenCalled();
+    expect(input).toHaveValue('Primeira linha\nSegunda linha');
+
+    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith(
+        sessionId,
+        expect.objectContaining({ actionText: 'Primeira linha\nSegunda linha' }),
+        expect.any(Function),
+      ),
+    );
+    spy.mockRestore();
+  });
 });

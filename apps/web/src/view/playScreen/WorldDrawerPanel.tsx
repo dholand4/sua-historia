@@ -1,26 +1,31 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { IGameSession, RulerStatus } from '@storyforge/shared';
 import { ButtonGlobal } from '@/components/buttonGlobal';
+import { GeminiSparkleGlobal } from '@/components/geminiSparkleGlobal';
 import { TagGlobal } from '@/components/tagGlobal';
 import {
-  CharacterRow,
+  CharacterCard,
+  CharacterInfo,
+  CharacterNameRow,
+  CharacterPortraitBox,
+  CharacterRoleText,
+  CharacterTop,
   DrawerBackdrop,
-  DrawerHeader,
-  KeywordItem,
-  PanelBulletList,
+  DrawerBody,
+  DrawerTabBtn,
+  DrawerTabGrid,
+  DrawerTopBar,
+  InfoBox,
+  MemoryItem,
+  NoteQuote,
   PanelHeading,
-  PanelMutedText,
   PanelSection,
-  RegionRow,
+  ProgressBlock,
+  ProgressFill,
+  ProgressLabelRow,
+  ProgressTrack,
   RegionTop,
-  RippleRow,
-  StatBarLine,
-  StatDesc,
-  StatName,
-  StatRow,
-  StatSeg,
-  StatSegments,
-  StatValueLabel,
+  StatCard,
   WorldDrawer,
 } from './style';
 
@@ -30,6 +35,8 @@ export interface IWorldDrawerPanelProps {
   showNpcThoughts: boolean;
   onClose: () => void;
 }
+
+type InspectorTab = 'all' | 'relations' | 'world' | 'memory';
 
 const RULER_STATUS_LABEL: Record<
   RulerStatus,
@@ -47,7 +54,13 @@ const CHAR_STATUS_LABEL: Record<string, string> = {
   missing: 'Desaparecido(a)',
 };
 
-const STAT_BLOCKS = 10;
+function getTrustStatusLabel(value: number): string {
+  if (value >= 60) return 'Aliado(a)';
+  if (value >= 25) return 'Amigável';
+  if (value > -20) return 'Neutro(a)';
+  if (value > -55) return 'Desconfiado(a)';
+  return 'Hostil';
+}
 
 export function WorldDrawerPanel({
   open,
@@ -55,6 +68,8 @@ export function WorldDrawerPanel({
   showNpcThoughts,
   onClose,
 }: IWorldDrawerPanelProps) {
+  const [activeTab, setActiveTab] = useState<InspectorTab>('all');
+
   useEffect(() => {
     if (!open) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -70,169 +85,241 @@ export function WorldDrawerPanel({
   const commands = session.commands ?? [];
   const activeThreads = session.plotThreads.filter((t) => t.visibility !== 'hidden');
 
+  const showRelations = activeTab === 'all' || activeTab === 'relations';
+  const showWorld = activeTab === 'all' || activeTab === 'world';
+  const showMemory = activeTab === 'all' || activeTab === 'memory';
+
   return (
     <>
       <DrawerBackdrop $open={open} onClick={onClose} />
       <WorldDrawer $open={open} aria-label="Estado do mundo vivo" aria-hidden={!open}>
-        <DrawerHeader>
-          <h2>Painel · F2</h2>
+        {open ? (
+          <>
+            <DrawerTopBar>
+          <h2>
+            <GeminiSparkleGlobal size={15} />
+            Painel OOC
+          </h2>
           <ButtonGlobal label="Fechar" onClick={onClose} />
-        </DrawerHeader>
+        </DrawerTopBar>
 
-        <PanelSection>
-          <PanelHeading>ESTADO DA CENA</PanelHeading>
-          <PanelBulletList>
-            <li>
-              Local: {session.worldState.currentLocation} ({session.worldState.region})
-            </li>
-            <li>
-              Momento: Dia {session.worldState.worldDay} · Ato {session.worldState.currentAct} ·
-              Turno {session.turnCount}
-            </li>
-            <li>
-              Protagonista: {session.protagonistName || session.protagonistRole}
-              {session.protagonistName && session.protagonistRole
-                ? ` (${session.protagonistRole})`
-                : ''}
-            </li>
-            {agenda.length > 0 ? <li>Agenda: {agenda.join('; ')}</li> : null}
-          </PanelBulletList>
-        </PanelSection>
+        <DrawerTabGrid role="tablist" aria-label="Abas do painel do mundo">
+          {(
+            [
+              { id: 'all', label: 'Geral' },
+              { id: 'relations', label: 'Relações' },
+              { id: 'world', label: 'Mundo' },
+              { id: 'memory', label: 'Memória' },
+            ] as Array<{ id: InspectorTab; label: string }>
+          ).map((tab) => (
+            <DrawerTabBtn
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              $active={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </DrawerTabBtn>
+          ))}
+        </DrawerTabGrid>
 
-        <PanelSection>
-          <PanelHeading>RELAÇÕES & ELENCO</PanelHeading>
-          {session.characters.length === 0 ? (
-            <PanelMutedText>—</PanelMutedText>
-          ) : (
-            session.characters.map((char) => (
-              <CharacterRow key={char.characterId}>
-                <strong>
-                  {char.name}
-                  {CHAR_STATUS_LABEL[char.status] ? ` · ${CHAR_STATUS_LABEL[char.status]}` : ''}
-                  {char.mood && char.status !== 'dead' ? ` · ${char.mood}` : ''}
-                </strong>
-                <small>
-                  {char.role} · {char.locationName}
-                  {char.homeRegion ? ` (${char.homeRegion})` : ''} · Confiança: {char.trustLevel}
-                </small>
-                {showNpcThoughts && char.internalThought ? (
-                  <small>💬 {char.internalThought}</small>
+        <DrawerBody>
+          {showWorld ? (
+            <PanelSection>
+              <PanelHeading>Estado da Cena</PanelHeading>
+              <InfoBox>
+                <div>
+                  <strong>Local:</strong> {session.worldState.currentLocation} (
+                  {session.worldState.region})
+                </div>
+                <div>
+                  <strong>Momento:</strong> Dia {session.worldState.worldDay} · Ato{' '}
+                  {session.worldState.currentAct} · Turno {session.turnCount}
+                </div>
+                <div>
+                  <strong>Protagonista:</strong>{' '}
+                  {session.protagonistName || session.protagonistRole}
+                  {session.protagonistName && session.protagonistRole
+                    ? ` (${session.protagonistRole})`
+                    : ''}
+                </div>
+                {agenda.length > 0 ? (
+                  <div>
+                    <strong>Agenda:</strong> {agenda.join('; ')}
+                  </div>
                 ) : null}
-              </CharacterRow>
-            ))
-          )}
-        </PanelSection>
+              </InfoBox>
+            </PanelSection>
+          ) : null}
 
-        {session.stats && session.stats.length > 0 ? (
-          <PanelSection>
-            <PanelHeading>STATS</PanelHeading>
-            {session.stats.map((stat) => {
-              const span = Math.max(1, stat.maxValue - stat.minValue);
-              const ratio = Math.max(0, Math.min(1, (stat.value - stat.minValue) / span));
-              const filledCount = Math.round(ratio * STAT_BLOCKS);
+          {showRelations ? (
+            <PanelSection>
+              <PanelHeading>Relações &amp; Elenco</PanelHeading>
+              {session.characters.length === 0 ? (
+                <InfoBox>Nenhum personagem registrado ainda.</InfoBox>
+              ) : (
+                session.characters.map((char) => {
+                  const trustPercent = Math.round(((char.trustLevel + 100) / 200) * 100);
+                  const sign = char.trustLevel > 0 ? '+' : '';
+                  const statusTag = CHAR_STATUS_LABEL[char.status];
+                  const moodLabel =
+                    statusTag || (char.mood && char.status !== 'dead' ? char.mood : getTrustStatusLabel(char.trustLevel));
 
-              return (
-                <StatRow key={stat.id}>
-                  <StatName>{stat.name}</StatName>
-                  <StatBarLine>
-                    <StatSegments aria-hidden="true">
-                      {Array.from({ length: STAT_BLOCKS }, (_, idx) => (
-                        <StatSeg key={idx} $filled={idx < filledCount} />
-                      ))}
-                    </StatSegments>
-                    <StatValueLabel>
-                      {stat.value} / {stat.maxValue}
-                    </StatValueLabel>
-                  </StatBarLine>
-                  {stat.description ? <StatDesc>{stat.description}</StatDesc> : null}
-                </StatRow>
-              );
-            })}
-          </PanelSection>
-        ) : null}
+                  return (
+                    <CharacterCard key={char.characterId}>
+                      <CharacterTop>
+                        <CharacterPortraitBox>
+                          {(char.name.trim()[0] || '?').toUpperCase()}
+                        </CharacterPortraitBox>
+                        <CharacterInfo>
+                          <CharacterNameRow>
+                            <strong>{char.name}</strong>
+                            <span>{moodLabel}</span>
+                          </CharacterNameRow>
+                          <CharacterRoleText>
+                            {char.role} · {char.locationName}
+                            {char.homeRegion ? ` (${char.homeRegion})` : ''}
+                          </CharacterRoleText>
+                        </CharacterInfo>
+                      </CharacterTop>
 
-        {regions.length > 0 ? (
-          <PanelSection>
-            <PanelHeading>ESTADOS & REGIÕES</PanelHeading>
-            {regions.map((region) => {
-              const badge = RULER_STATUS_LABEL[region.rulerStatus];
-              return (
-                <RegionRow key={region.name}>
+                      <ProgressBlock>
+                        <ProgressLabelRow>
+                          <span>Confiança</span>
+                          <strong>
+                            {sign}
+                            {char.trustLevel} · {getTrustStatusLabel(char.trustLevel)}
+                          </strong>
+                        </ProgressLabelRow>
+                        <ProgressTrack>
+                          <ProgressFill $percent={trustPercent} $variant="gradient" />
+                        </ProgressTrack>
+                      </ProgressBlock>
+
+                      {showNpcThoughts && char.internalThought ? (
+                        <NoteQuote>💬 {char.internalThought}</NoteQuote>
+                      ) : null}
+                    </CharacterCard>
+                  );
+                })
+              )}
+            </PanelSection>
+          ) : null}
+
+          {showRelations && session.stats && session.stats.length > 0 ? (
+            <PanelSection>
+              <PanelHeading>Atributos da História</PanelHeading>
+              {session.stats.map((stat) => {
+                const span = Math.max(1, stat.maxValue - stat.minValue);
+                const pct = Math.round(
+                  Math.max(0, Math.min(1, (stat.value - stat.minValue) / span)) * 100,
+                );
+
+                return (
+                  <StatCard key={stat.id}>
+                    <ProgressLabelRow>
+                      <span>{stat.name}</span>
+                      <strong>
+                        {stat.value} / {stat.maxValue}
+                      </strong>
+                    </ProgressLabelRow>
+                    <ProgressTrack>
+                      <ProgressFill $percent={pct} $variant="cyan" />
+                    </ProgressTrack>
+                    {stat.description ? <small>{stat.description}</small> : null}
+                  </StatCard>
+                );
+              })}
+            </PanelSection>
+          ) : null}
+
+          {showWorld && regions.length > 0 ? (
+            <PanelSection>
+              <PanelHeading>Estados &amp; Regiões</PanelHeading>
+              {regions.map((region) => {
+                const badge = RULER_STATUS_LABEL[region.rulerStatus];
+                return (
+                  <InfoBox key={region.name}>
+                    <RegionTop>
+                      <strong>{region.name}</strong>
+                      <TagGlobal tone={badge.tone}>{badge.text}</TagGlobal>
+                    </RegionTop>
+                    <div>
+                      {region.rulerName
+                        ? `Governante: ${region.rulerName}${region.rulerRole ? ` (${region.rulerRole})` : ''}`
+                        : 'Sem governante definido'}{' '}
+                      · Estabilidade: {region.stability}%
+                    </div>
+                    {region.recentNews.length > 0 ? (
+                      <div>{region.recentNews[region.recentNews.length - 1]}</div>
+                    ) : null}
+                  </InfoBox>
+                );
+              })}
+            </PanelSection>
+          ) : null}
+
+          {showWorld && ripples.length > 0 ? (
+            <PanelSection>
+              <PanelHeading>Repercussões no Mundo</PanelHeading>
+              {ripples.slice(-5).map((ripple) => (
+                <InfoBox key={ripple.id}>
                   <RegionTop>
-                    <strong>{region.name}</strong>
-                    <TagGlobal tone={badge.tone}>{badge.text}</TagGlobal>
+                    <strong>{ripple.title}</strong>
+                    <TagGlobal tone={ripple.status === 'in_transit' ? 'gold' : 'purple'}>
+                      {ripple.status === 'in_transit' ? `Dia ${ripple.arrivalDay}` : 'Confirmada'}
+                    </TagGlobal>
                   </RegionTop>
-                  <small>
-                    {region.rulerName
-                      ? `Governante: ${region.rulerName}${region.rulerRole ? ` (${region.rulerRole})` : ''}`
-                      : 'Sem governante definido'}{' '}
-                    · Estabilidade: {region.stability}%
-                  </small>
-                  {region.recentNews.length > 0 ? (
-                    <small>{region.recentNews[region.recentNews.length - 1]}</small>
-                  ) : null}
-                </RegionRow>
-              );
-            })}
-          </PanelSection>
-        ) : null}
-
-        {ripples.length > 0 ? (
-          <PanelSection>
-            <PanelHeading>REPERCUSSÕES NO MUNDO</PanelHeading>
-            {ripples.slice(-5).map((ripple) => (
-              <RippleRow key={ripple.id}>
-                <RegionTop>
-                  <strong>{ripple.title}</strong>
-                  <TagGlobal tone={ripple.status === 'in_transit' ? 'gold' : 'purple'}>
-                    {ripple.status === 'in_transit'
-                      ? `Dia ${ripple.arrivalDay}`
-                      : 'Confirmada'}
-                  </TagGlobal>
-                </RegionTop>
-                <small>{ripple.consequenceSummary ?? ripple.description}</small>
-                <small>
-                  {ripple.originRegion} → {ripple.targetRegions.join(', ')}
-                </small>
-              </RippleRow>
-            ))}
-          </PanelSection>
-        ) : null}
-
-        <PanelSection>
-          <PanelHeading>MEMÓRIA LONGA</PanelHeading>
-          {session.worldState.playerKnownFacts.length > 0 ? (
-            <PanelBulletList>
-              {session.worldState.playerKnownFacts.map((fact) => (
-                <li key={fact}>{fact}</li>
+                  <div>{ripple.consequenceSummary ?? ripple.description}</div>
+                  <div>
+                    {ripple.originRegion} → {ripple.targetRegions.join(', ')}
+                  </div>
+                </InfoBox>
               ))}
-            </PanelBulletList>
-          ) : (
-            <PanelMutedText>—</PanelMutedText>
-          )}
-        </PanelSection>
+            </PanelSection>
+          ) : null}
 
-        <PanelSection>
-          <PanelHeading>FINAL</PanelHeading>
-          <PanelMutedText>
-            {session.status === 'completed'
-              ? '✦ Campanha encerrada'
-              : activeThreads.length > 0
-                ? `${activeThreads.length} trama(s) ativa(s) · Ato ${session.worldState.currentAct}`
-                : `Ato ${session.worldState.currentAct} em andamento`}
-          </PanelMutedText>
-        </PanelSection>
+          {showMemory ? (
+            <PanelSection>
+              <PanelHeading>Memória da História</PanelHeading>
+              {session.worldState.playerKnownFacts.length > 0 ? (
+                session.worldState.playerKnownFacts.map((fact) => (
+                  <MemoryItem key={fact}>{fact}</MemoryItem>
+                ))
+              ) : (
+                <InfoBox>Nenhum fato registrado ainda.</InfoBox>
+              )}
+            </PanelSection>
+          ) : null}
 
-        {commands.length > 0 ? (
-          <PanelSection>
-            <PanelHeading>COMANDOS</PanelHeading>
-            {commands.map((cmd, idx) => (
-              <KeywordItem key={cmd.command}>
-                #{idx + 1} <span>●</span> {cmd.command}
-                {cmd.description ? ` · ${cmd.description}` : ''}
-              </KeywordItem>
-            ))}
-          </PanelSection>
+          {showMemory ? (
+            <PanelSection>
+              <PanelHeading>Andamento</PanelHeading>
+              <InfoBox>
+                {session.status === 'completed'
+                  ? '✦ Campanha encerrada'
+                  : activeThreads.length > 0
+                    ? `${activeThreads.length} trama(s) ativa(s) · Ato ${session.worldState.currentAct}`
+                    : `Ato ${session.worldState.currentAct} em andamento`}
+              </InfoBox>
+            </PanelSection>
+          ) : null}
+
+          {showMemory && commands.length > 0 ? (
+            <PanelSection>
+              <PanelHeading>Comandos Rápidos</PanelHeading>
+              {commands.map((cmd) => (
+                <InfoBox key={cmd.command}>
+                  <strong>{cmd.command}</strong>
+                  {cmd.description ? <div>{cmd.description}</div> : null}
+                </InfoBox>
+              ))}
+            </PanelSection>
+          ) : null}
+            </DrawerBody>
+          </>
         ) : null}
       </WorldDrawer>
     </>

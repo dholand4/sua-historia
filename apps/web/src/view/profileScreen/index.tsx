@@ -4,11 +4,13 @@ import type {
   IUserProfile,
   ResponseTokenTier,
 } from '@storyforge/shared';
-import { RESPONSE_TOKEN_OPTIONS } from '@/constants/responseTokens';
 import { AppShellGlobal } from '@/components/appShellGlobal';
 import { ButtonGlobal } from '@/components/buttonGlobal';
 import { CardGlobal } from '@/components/cardGlobal';
+import { IconGlobal } from '@/components/iconGlobal';
 import { TagGlobal } from '@/components/tagGlobal';
+import { RESPONSE_TOKEN_OPTIONS } from '@/constants/responseTokens';
+import { useGameSession } from '@/hooks/useGameSession';
 import { useProfile } from '@/hooks/useProfile';
 import {
   ApiKeyBox,
@@ -22,23 +24,31 @@ import {
   CharacterTop,
   CheckboxRow,
   EmptyHint,
+  EngineBadge,
   Field,
   Form,
   Input,
   Label,
+  ProfileAvatar,
   ProfileGrid,
+  ProfileHeroCard,
+  ProfileIdentity,
+  ProfileIdentityText,
+  ProfileStack,
   SavedMsg,
   SectionHeading,
   Select,
   TabBar,
   TabButton,
   Textarea,
+  ToggleList,
 } from './style';
 
 type ProfileTab = 'characters' | 'settings';
 
 export function ProfileScreen() {
   const { profile, loading, saving, updateProfile } = useProfile();
+  const { sessions } = useGameSession();
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('characters');
   const [editedDraft, setDraft] = useState<IUserProfile | null>(null);
@@ -186,13 +196,37 @@ export function ProfileScreen() {
   };
 
   return (
-    <AppShellGlobal title="Perfil" eyebrow="Personagens & Preferências">
+    <AppShellGlobal title="Conta e Perfil" eyebrow="Avatares & Preferências" recentSessions={sessions}>
       {loading || !draft ? (
         <CardGlobal>
           <p>Carregando perfil...</p>
         </CardGlobal>
       ) : (
-        <>
+        <ProfileStack>
+          <ProfileHeroCard>
+            <ProfileIdentity>
+              <ProfileAvatar>
+                <IconGlobal name="user" size={22} />
+              </ProfileAvatar>
+              <ProfileIdentityText>
+                <h2>{draft.displayName}</h2>
+                <p>
+                  {draft.handle} · {sessions.length}{' '}
+                  {sessions.length === 1 ? 'história ativa' : 'histórias ativas'} ·{' '}
+                  {draft.characters.length}{' '}
+                  {draft.characters.length === 1 ? 'personagem' : 'personagens'}
+                </p>
+              </ProfileIdentityText>
+            </ProfileIdentity>
+
+            <EngineBadge>
+              <IconGlobal name="cpu" size={16} />
+              <span>
+                {draft.hasGeminiApiKey ? 'Gemini · Token Pessoal' : 'Gemini · Nuvem'}
+              </span>
+            </EngineBadge>
+          </ProfileHeroCard>
+
           <TabBar role="tablist" aria-label="Seções do perfil">
             <TabButton
               type="button"
@@ -210,7 +244,7 @@ export function ProfileScreen() {
               $active={activeTab === 'settings'}
               onClick={() => setActiveTab('settings')}
             >
-              Preferências & Conta
+              Preferências &amp; Conta
             </TabButton>
           </TabBar>
 
@@ -411,56 +445,58 @@ export function ProfileScreen() {
                   </Select>
                 </Field>
 
-                <CheckboxRow>
-                  <input
-                    type="checkbox"
-                    checked={draft.preferences.showSuggestedActions}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        preferences: {
-                          ...draft.preferences,
-                          showSuggestedActions: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  Mostrar botão de Ideias de ação no chat
-                </CheckboxRow>
+                <ToggleList>
+                  <CheckboxRow>
+                    <span>Mostrar sugestões de ação no chat</span>
+                    <input
+                      type="checkbox"
+                      checked={draft.preferences.showSuggestedActions}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          preferences: {
+                            ...draft.preferences,
+                            showSuggestedActions: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                  </CheckboxRow>
 
-                <CheckboxRow>
-                  <input
-                    type="checkbox"
-                    checked={draft.preferences.showEngineEvents}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        preferences: {
-                          ...draft.preferences,
-                          showEngineEvents: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  Mostrar tags técnicas do motor abaixo dos turnos
-                </CheckboxRow>
+                  <CheckboxRow>
+                    <span>Mostrar tags técnicas do motor abaixo dos turnos</span>
+                    <input
+                      type="checkbox"
+                      checked={draft.preferences.showEngineEvents}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          preferences: {
+                            ...draft.preferences,
+                            showEngineEvents: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                  </CheckboxRow>
 
-                <CheckboxRow>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(draft.preferences.showNpcThoughts)}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        preferences: {
-                          ...draft.preferences,
-                          showNpcThoughts: e.target.checked,
-                        },
-                      })
-                    }
-                  />
-                  Revelar pensamentos privados dos NPCs no painel Mundo vivo
-                </CheckboxRow>
+                  <CheckboxRow>
+                    <span>Revelar pensamentos privados dos NPCs no painel Mundo vivo</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draft.preferences.showNpcThoughts)}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          preferences: {
+                            ...draft.preferences,
+                            showNpcThoughts: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                  </CheckboxRow>
+                </ToggleList>
 
                 <ButtonGlobal
                   type="submit"
@@ -474,7 +510,7 @@ export function ProfileScreen() {
               </Form>
             </CardGlobal>
           )}
-        </>
+        </ProfileStack>
       )}
     </AppShellGlobal>
   );

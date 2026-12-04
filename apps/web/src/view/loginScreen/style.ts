@@ -5,44 +5,62 @@ export const LoginViewport = styled.main`
   display: grid;
   place-items: center;
   padding: ${({ theme }) => theme.spacing.md}px;
-  background: ${({ theme }) => theme.colors.background};
+  background-color: ${({ theme }) => theme.colors.background};
+  background-image: ${({ theme }) => theme.gradients.ambientBackdrop};
 `;
 
 export const LoginCard = styled.section`
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   background: ${({ theme }) => theme.colors.panel2};
-  border: 1px solid ${({ theme }) => theme.colors.borderStrong};
+  border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.radii.lg}px;
   box-shadow: ${({ theme }) => theme.shadows.card};
   overflow: hidden;
 `;
 
 export const LoginHeader = styled.header`
-  padding: ${({ theme }) => theme.spacing.md}px ${({ theme }) => theme.spacing.lg}px;
-  background: ${({ theme }) => theme.colors.panel3};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
+  padding: 22px 24px;
+  background: ${({ theme }) => theme.colors.panel};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  display: flex;
+  align-items: center;
+  gap: 14px;
+`;
+
+export const LoginBrandImg = styled.img`
+  width: 42px;
+  height: 42px;
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  object-fit: cover;
+  flex-shrink: 0;
+`;
+
+export const LoginHeaderText = styled.div`
   display: grid;
-  gap: 4px;
+  gap: 3px;
 
   h1 {
     margin: 0;
-    font-size: ${({ theme }) => theme.fontSizes.lg}px;
-    color: ${({ theme }) => theme.colors.primaryLight};
+    font-family: ${({ theme }) => theme.fonts.heading};
+    font-size: 20px;
+    color: ${({ theme }) => theme.colors.textWhite};
     font-weight: ${({ theme }) => theme.fontWeights.bold};
+    letter-spacing: -0.02em;
   }
 
   p {
     margin: 0;
-    font-size: ${({ theme }) => theme.fontSizes.xs}px;
+    font-size: ${({ theme }) => theme.fontSizes.sm}px;
     color: ${({ theme }) => theme.colors.muted};
   }
 `;
 
 export const LoginForm = styled.form`
-  padding: ${({ theme }) => theme.spacing.lg}px;
+  padding: 24px;
   display: grid;
-  gap: ${({ theme }) => theme.spacing.md}px;
+  gap: 18px;
 `;
 
 export const Field = styled.div`
@@ -51,22 +69,25 @@ export const Field = styled.div`
 `;
 
 export const Label = styled.label`
-  font-size: ${({ theme }) => theme.fontSizes.xs}px;
-  font-weight: ${({ theme }) => theme.fontWeights.bold};
-  color: ${({ theme }) => theme.colors.label};
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  font-weight: ${({ theme }) => theme.fontWeights.semibold};
+  color: ${({ theme }) => theme.colors.text};
 `;
 
 export const Input = styled.input`
   width: 100%;
   border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
+  border-radius: ${({ theme }) => theme.radii.lg}px;
   background: ${({ theme }) => theme.colors.inputBg};
   color: ${({ theme }) => theme.colors.text};
-  padding: 10px 12px;
-  font-size: ${({ theme }) => theme.fontSizes.md}px;
+  padding: 11px 14px;
+  font-size: ${({ theme }) => theme.fontSizes.base}px;
   outline: none;
+  transition: border-color ${({ theme }) => theme.transitions.fast};
+
+  &::placeholder {
+    color: ${({ theme }) => theme.colors.dim};
+  }
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
@@ -75,17 +96,17 @@ export const Input = styled.input`
 
 export const ErrorText = styled.p`
   margin: 0;
-  font-size: ${({ theme }) => theme.fontSizes.xs}px;
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
   color: ${({ theme }) => theme.colors.red};
-  padding: 8px 10px;
-  border: 1px solid ${({ theme }) => theme.colors.red};
-  border-radius: ${({ theme }) => theme.radii.sm}px;
-  background: ${({ theme }) => `${theme.colors.red}18`};
+  padding: 10px 14px;
+  border: 1px solid rgba(242, 139, 130, 0.45);
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  background: rgba(242, 139, 130, 0.12);
 `;
 
 export const HintText = styled.p`
   margin: 0;
   font-size: ${({ theme }) => theme.fontSizes.xs}px;
   color: ${({ theme }) => theme.colors.subtle};
-  line-height: 1.5;
+  line-height: 1.55;
 `;
