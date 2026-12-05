@@ -441,17 +441,46 @@ describe('Narrative Engine & API Services', () => {
     expect(login1.user.role).toBe('admin');
     expect(login1.user.hasGeminiApiKey).toBe(false);
 
-    // Novo usuário criado no banco via cadastro
-    const login2 = await authService.register({
+    // Novo usuário criado no banco via cadastro (ocupa a 2ª vaga do limite padrão = 2)
+    const reg2 = await authService.register({
       login: 'jogador2@exemplo.com',
       password: 'senha-forte-2',
       displayName: 'Jogador 2',
     });
+    expect(reg2.waitlisted).toBe(false);
+    if (reg2.waitlisted) throw new Error('Esperava cadastro liberado');
+    const login2 = reg2;
     expect(login2.user.role).toBe('user');
     expect((await authService.verifyToken(login2.token)).id).toBe(login2.user.id);
     await expect(authService.login('danielholanda55@gmail.com', 'senha-errada')).rejects.toThrow(
       UnauthorizedException,
     );
+
+    // 3º usuário ao tentar se cadastrar entra automaticamente na fila de espera
+    const reg3Wait = await authService.register({
+      login: 'jogador3@exemplo.com',
+      password: 'senha-forte-3',
+      displayName: 'Jogador 3',
+    });
+    expect(reg3Wait.waitlisted).toBe(true);
+    if (!reg3Wait.waitlisted) throw new Error('Esperava fila de espera');
+    expect(reg3Wait.position).toBe(1);
+    expect(await authService.listWaitlistForAdmin(login1.user)).toHaveLength(1);
+
+    // Admin aumenta o limite para 3 e o 3º usuário consegue concluir o cadastro saindo da fila
+    const updatedSettings = await authService.updateAdminSettings(login1.user, 3);
+    expect(updatedSettings.maxUsers).toBe(3);
+    const reg3Ok = await authService.register({
+      login: 'jogador3@exemplo.com',
+      password: 'senha-forte-3',
+      displayName: 'Jogador 3',
+    });
+    expect(reg3Ok.waitlisted).toBe(false);
+    expect(await authService.listWaitlistForAdmin(login1.user)).toHaveLength(0);
+    if (!reg3Ok.waitlisted) {
+      await authService.deleteUserAsAdmin(login1.user, reg3Ok.user.id);
+    }
+    await authService.updateAdminSettings(login1.user, 2);
 
     // Admin lista e gerencia usuários; usuário comum não tem acesso
     const usersAsAdmin = await authService.listUsersForAdmin(login1.user);

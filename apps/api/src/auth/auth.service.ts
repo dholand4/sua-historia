@@ -10,10 +10,14 @@ import {
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type {
   IAdminCreateUserInput,
+  IAdminSettings,
   IAuthUser,
   ILoginResponse,
   IRegisterInput,
+  IRegisterResponse,
+  IRegistrationStatus,
   IUserAccountSummary,
+  IWaitlistEntry,
   UserRole,
 } from '@storyforge/shared';
 import {
@@ -143,7 +147,23 @@ export class AuthService {
     };
   }
 
-  async register(input: IRegisterInput): Promise<ILoginResponse> {
+  async getRegistrationStatus(): Promise<IRegistrationStatus> {
+    await this.ensureBootstrapAdmin();
+    const [users, maxUsers] = await Promise.all([
+      this.store.listUsers(),
+      this.store.getMaxUsers(),
+    ]);
+    const currentUsers = users.length;
+    const slotsAvailable = Math.max(0, maxUsers - currentUsers);
+    return {
+      maxUsers,
+      currentUsers,
+      slotsAvailable,
+      isFull: slotsAvailable === 0,
+    };
+  }
+
+  async register(input: IRegisterInput): Promise<IRegisterResponse> {
     await this.ensureBootstrapAdmin();
 
     const email = input.login.trim().toLocaleLowerCase('pt-BR');
@@ -161,6 +181,21 @@ export class AuthService {
     const existing = await this.store.getUserByEmail(email);
     if (existing) {
       throw new ConflictException('Já existe uma conta cadastrada com este e-mail.');
+    }
+
+    const [allUsers, maxUsers] = await Promise.all([
+      this.store.listUsers(),
+      this.store.getMaxUsers(),
+    ]);
+
+    if (allUsers.length >= maxUsers) {
+      const { position } = await this.store.upsertWaitlistEntry(email, displayName);
+      return {
+        waitlisted: true,
+        position,
+        maxUsers,
+        message: `As ${maxUsers} vagas disponíveis já estão preenchidas no momento. Seu cadastro entrou na fila de espera (posição #${position}) e o administrador poderá liberar seu acesso quando houver nova vaga.`,
+      };
     }
 
     const now = new Date().toISOString();
@@ -188,8 +223,11 @@ export class AuthService {
       await this.store.setUserGeminiApiKey(userId, input.geminiApiKey.trim());
     }
 
+    await this.store.deleteWaitlistByEmail(email);
+
     const user = await this.toAuthUser(created);
     return {
+      waitlisted: false,
       token: this.signToken(user),
       user,
     };
@@ -277,9 +315,19 @@ export class AuthService {
       throw new BadRequestException('Informe o nome do usuário.');
     }
 
-    const existing = await this.store.getUserByEmail(email);
-    if (existing) {
+    const existingAdminTarget = await this.store.getUserByEmail(email);
+    if (existingAdminTarget) {
       throw new ConflictException('Já existe uma conta cadastrada com este e-mail.');
+    }
+
+    const [allUsers, maxUsers] = await Promise.all([
+      this.store.listUsers(),
+      this.store.getMaxUsers(),
+    ]);
+    if (allUsers.length >= maxUsers) {
+      throw new BadRequestException(
+        `Limite máximo de ${maxUsers} ${maxUsers === 1 ? 'usuário' : 'usuários'} atingido. Aumente o limite acima antes de criar outra conta.`,
+      );
     }
 
     const now = new Date().toISOString();
@@ -304,6 +352,8 @@ export class AuthService {
       handle: `@${handleBase}`,
     });
 
+    await this.store.deleteWaitlistByEmail(email);
+
     return {
       id: created.id,
       login: created.email,
@@ -323,6 +373,37 @@ export class AuthService {
     if (!deleted) {
       throw new NotFoundException('Usuário não encontrado.');
     }
+    return { deleted: true };
+  }
+
+  async getAdminSettings(actor: IAuthUser): Promise<IAdminSettings> {
+    this.assertAdmin(actor);
+    await this.ensureBootstrapAdmin();
+    const [users, maxUsers] = await Promise.all([
+      this.store.listUsers(),
+      this.store.getMaxUsers(),
+    ]);
+    return { maxUsers, currentUsers: users.length };
+  }
+
+  async updateAdminSettings(actor: IAuthUser, maxUsers: number): Promise<IAdminSettings> {
+    this.assertAdmin(actor);
+    if (!Number.isInteger(maxUsers) || maxUsers < 1 || maxUsers > 100) {
+      throw new BadRequestException('Informe um limite entre 1 e 100 usuários.');
+    }
+    const savedMax = await this.store.setMaxUsers(maxUsers);
+    const users = await this.store.listUsers();
+    return { maxUsers: savedMax, currentUsers: users.length };
+  }
+
+  async listWaitlistForAdmin(actor: IAuthUser): Promise<IWaitlistEntry[]> {
+    this.assertAdmin(actor);
+    return this.store.listWaitlist();
+  }
+
+  async deleteWaitlistForAdmin(actor: IAuthUser, entryId: string): Promise<{ deleted: boolean }> {
+    this.assertAdmin(actor);
+    await this.store.deleteWaitlistEntry(entryId);
     return { deleted: true };
   }
 }

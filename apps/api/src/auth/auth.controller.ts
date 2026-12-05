@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import type { IAuthUser } from '@storyforge/shared';
@@ -34,9 +35,18 @@ const AdminCreateUserSchema = z.object({
   role: z.enum(['admin', 'user']).optional(),
 });
 
+const AdminSettingsSchema = z.object({
+  maxUsers: z.number().int().min(1, 'O limite mínimo é 1 usuário.').max(100, 'O limite máximo é 100 usuários.'),
+});
+
 @Controller('auth')
 export class AuthController {
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
+
+  @Get('registration-status')
+  registrationStatus() {
+    return this.authService.getRegistrationStatus();
+  }
 
   @Post('login')
   login(@Body() body: unknown) {
@@ -82,5 +92,33 @@ export class AuthController {
   @UseGuards(AuthGuard)
   deleteUser(@CurrentUser() user: IAuthUser, @Param('id') id: string) {
     return this.authService.deleteUserAsAdmin(user, id);
+  }
+
+  @Get('admin/settings')
+  @UseGuards(AuthGuard)
+  getAdminSettings(@CurrentUser() user: IAuthUser) {
+    return this.authService.getAdminSettings(user);
+  }
+
+  @Put('admin/settings')
+  @UseGuards(AuthGuard)
+  updateAdminSettings(@CurrentUser() user: IAuthUser, @Body() body: unknown) {
+    const parsed = AdminSettingsSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException(parsed.error.flatten());
+    }
+    return this.authService.updateAdminSettings(user, parsed.data.maxUsers);
+  }
+
+  @Get('admin/waitlist')
+  @UseGuards(AuthGuard)
+  listWaitlist(@CurrentUser() user: IAuthUser) {
+    return this.authService.listWaitlistForAdmin(user);
+  }
+
+  @Delete('admin/waitlist/:id')
+  @UseGuards(AuthGuard)
+  deleteWaitlist(@CurrentUser() user: IAuthUser, @Param('id') id: string) {
+    return this.authService.deleteWaitlistForAdmin(user, id);
   }
 }

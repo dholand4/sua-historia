@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type {
+  IAdminSettings,
   IPlayerCharacter,
   IUserAccountSummary,
   IUserProfile,
+  IWaitlistEntry,
   ResponseTokenTier,
   UserRole,
 } from '@storyforge/shared';
@@ -77,8 +79,15 @@ export function ProfileScreen() {
   const [geminiTokenInput, setGeminiTokenInput] = useState('');
 
   const [adminUsers, setAdminUsers] = useState<IUserAccountSummary[]>([]);
+  const [adminSettings, setAdminSettings] = useState<IAdminSettings>({
+    maxUsers: 2,
+    currentUsers: 1,
+  });
+  const [maxUsersInput, setMaxUsersInput] = useState('2');
+  const [waitlist, setWaitlist] = useState<IWaitlistEntry[]>([]);
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminSaving, setAdminSaving] = useState(false);
+  const [savingLimit, setSavingLimit] = useState(false);
   const [newUserName, setNewUserName] = useState('');
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
@@ -90,12 +99,53 @@ export function ProfileScreen() {
     setAdminLoading(true);
     setAdminError('');
     try {
-      const list = await authService.listUsers();
+      const [list, settings, queue] = await Promise.all([
+        authService.listUsers(),
+        authService.getAdminSettings(),
+        authService.listWaitlist(),
+      ]);
       setAdminUsers(list);
+      setAdminSettings(settings);
+      setMaxUsersInput(String(settings.maxUsers));
+      setWaitlist(queue);
     } catch (err) {
       setAdminError(err instanceof Error ? err.message : 'Erro ao listar usuários.');
     } finally {
       setAdminLoading(false);
+    }
+  };
+
+  const handleSaveMaxUsers = async (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = Number(maxUsersInput);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100) {
+      setAdminError('Informe um número inteiro entre 1 e 100.');
+      return;
+    }
+    setAdminError('');
+    setAdminNotice('');
+    setSavingLimit(true);
+    try {
+      const updated = await authService.updateAdminSettings(parsed);
+      setAdminSettings(updated);
+      setMaxUsersInput(String(updated.maxUsers));
+      setAdminNotice(`Limite atualizado para ${updated.maxUsers} ${updated.maxUsers === 1 ? 'usuário' : 'usuários'}.`);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Erro ao atualizar limite.');
+    } finally {
+      setSavingLimit(false);
+    }
+  };
+
+  const handleRemoveWaitlist = async (entry: IWaitlistEntry) => {
+    setAdminError('');
+    setAdminNotice('');
+    try {
+      await authService.deleteWaitlistEntry(entry.id);
+      setWaitlist((prev) => prev.filter((item) => item.id !== entry.id));
+      setAdminNotice(`"${entry.email}" removido da fila de espera.`);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Erro ao remover da fila.');
     }
   };
 
@@ -115,6 +165,8 @@ export function ProfileScreen() {
         role: newUserRole,
       });
       setAdminUsers((prev) => [...prev, created]);
+      setAdminSettings((prev) => ({ ...prev, currentUsers: prev.currentUsers + 1 }));
+      setWaitlist((prev) => prev.filter((item) => item.email !== created.login));
       setNewUserName('');
       setNewUserEmail('');
       setNewUserPassword('');
@@ -133,6 +185,7 @@ export function ProfileScreen() {
     try {
       await authService.deleteUser(target.id);
       setAdminUsers((prev) => prev.filter((item) => item.id !== target.id));
+      setAdminSettings((prev) => ({ ...prev, currentUsers: Math.max(1, prev.currentUsers - 1) }));
       setAdminNotice(`Conta "${target.login}" removida.`);
     } catch (err) {
       setAdminError(err instanceof Error ? err.message : 'Erro ao remover usuário.');
@@ -618,107 +671,179 @@ export function ProfileScreen() {
               </Form>
             </CardGlobal>
           ) : (
-            <ProfileGrid>
+            <ProfileStack>
               <CardGlobal>
-                <SectionHeading>Criar usuário no banco</SectionHeading>
-                <Form onSubmit={(e) => void handleCreateAdminUser(e)}>
-                  <Field>
-                    <Label htmlFor="adminNewName">Nome de exibição</Label>
-                    <Input
-                      id="adminNewName"
-                      value={newUserName}
-                      onChange={(e) => setNewUserName(e.target.value)}
-                      placeholder="Ex.: Convidado"
-                      required
-                    />
-                  </Field>
-
-                  <Field>
-                    <Label htmlFor="adminNewEmail">E-mail de acesso</Label>
-                    <Input
-                      id="adminNewEmail"
-                      type="email"
-                      value={newUserEmail}
-                      onChange={(e) => setNewUserEmail(e.target.value)}
-                      placeholder="usuario@exemplo.com"
-                      required
-                    />
-                  </Field>
-
-                  <Field>
-                    <Label htmlFor="adminNewPassword">Senha inicial</Label>
-                    <Input
-                      id="adminNewPassword"
-                      type="password"
-                      minLength={6}
-                      value={newUserPassword}
-                      onChange={(e) => setNewUserPassword(e.target.value)}
-                      placeholder="Mínimo 6 caracteres"
-                      required
-                    />
-                  </Field>
-
-                  <Field>
-                    <Label htmlFor="adminNewRole">Perfil de acesso</Label>
-                    <Select
-                      id="adminNewRole"
-                      value={newUserRole}
-                      onChange={(e) => setNewUserRole(e.target.value as UserRole)}
+                <SectionHeading>Limite de vagas &amp; cadastro</SectionHeading>
+                <Form onSubmit={(e) => void handleSaveMaxUsers(e)}>
+                  <ApiKeyHeader>
+                    <Label htmlFor="adminMaxUsers">
+                      Máximo de usuários permitidos no app
+                    </Label>
+                    <TagGlobal
+                      tone={
+                        adminSettings.currentUsers >= adminSettings.maxUsers ? 'gold' : 'teal'
+                      }
                     >
-                      <option value="user">Usuário padrão</option>
-                      <option value="admin">Administrador</option>
-                    </Select>
-                  </Field>
-
-                  <ButtonGlobal
-                    type="submit"
-                    label={adminSaving ? 'Criando...' : '+ Criar usuário'}
-                    variant="primary"
-                    disabled={
-                      adminSaving ||
-                      !newUserName.trim() ||
-                      !newUserEmail.trim() ||
-                      newUserPassword.length < 6
-                    }
+                      {adminSettings.currentUsers} / {adminSettings.maxUsers} vagas ocupadas
+                    </TagGlobal>
+                  </ApiKeyHeader>
+                  <Input
+                    id="adminMaxUsers"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={maxUsersInput}
+                    onChange={(e) => setMaxUsersInput(e.target.value)}
+                    required
                   />
-
-                  {adminError ? <SavedMsg role="alert">{adminError}</SavedMsg> : null}
-                  {adminNotice ? <SavedMsg role="status">{adminNotice}</SavedMsg> : null}
+                  <ApiKeyHint>
+                    Enquanto houver vagas livres, novos usuários conseguem se cadastrar pela tela
+                    de login. Quando atingir o limite, qualquer novo cadastro entra automaticamente
+                    na fila de espera abaixo.
+                  </ApiKeyHint>
+                  <CharacterActions>
+                    <ButtonGlobal
+                      type="submit"
+                      label={savingLimit ? 'Salvando limite...' : 'Salvar limite de usuários'}
+                      variant="primary"
+                      disabled={savingLimit}
+                    />
+                  </CharacterActions>
                 </Form>
               </CardGlobal>
 
-              <CharacterList>
-                {adminLoading ? (
-                  <EmptyHint>Carregando contas cadastradas...</EmptyHint>
-                ) : adminUsers.length === 0 ? (
-                  <EmptyHint>Nenhuma conta encontrada no banco.</EmptyHint>
-                ) : (
-                  adminUsers.map((account) => (
-                    <AdminUserCard key={account.id}>
-                      <AdminUserInfo>
-                        <strong>{account.displayName}</strong>
-                        <span>{account.login}</span>
-                        <AdminBadgesRow>
-                          <TagGlobal tone={account.role === 'admin' ? 'gold' : 'neutral'}>
-                            {account.role === 'admin' ? 'Admin' : 'Usuário'}
-                          </TagGlobal>
-                          <TagGlobal tone={account.hasGeminiApiKey ? 'teal' : 'neutral'}>
-                            {account.hasGeminiApiKey ? 'Chave Gemini ativa' : 'Sem chave Gemini'}
-                          </TagGlobal>
-                        </AdminBadgesRow>
-                      </AdminUserInfo>
+              <ProfileGrid>
+                <CardGlobal>
+                  <SectionHeading>Criar usuário manualmente</SectionHeading>
+                  <Form onSubmit={(e) => void handleCreateAdminUser(e)}>
+                    <Field>
+                      <Label htmlFor="adminNewName">Nome de exibição</Label>
+                      <Input
+                        id="adminNewName"
+                        value={newUserName}
+                        onChange={(e) => setNewUserName(e.target.value)}
+                        placeholder="Ex.: Convidado"
+                        required
+                      />
+                    </Field>
 
-                      {account.id !== user?.id ? (
-                        <ButtonGlobal
-                          label="Remover"
-                          onClick={() => void handleDeleteAdminUser(account)}
-                        />
-                      ) : null}
-                    </AdminUserCard>
-                  ))
-                )}
-              </CharacterList>
-            </ProfileGrid>
+                    <Field>
+                      <Label htmlFor="adminNewEmail">E-mail de acesso</Label>
+                      <Input
+                        id="adminNewEmail"
+                        type="email"
+                        value={newUserEmail}
+                        onChange={(e) => setNewUserEmail(e.target.value)}
+                        placeholder="usuario@exemplo.com"
+                        required
+                      />
+                    </Field>
+
+                    <Field>
+                      <Label htmlFor="adminNewPassword">Senha inicial</Label>
+                      <Input
+                        id="adminNewPassword"
+                        type="password"
+                        minLength={6}
+                        value={newUserPassword}
+                        onChange={(e) => setNewUserPassword(e.target.value)}
+                        placeholder="Mínimo 6 caracteres"
+                        required
+                      />
+                    </Field>
+
+                    <Field>
+                      <Label htmlFor="adminNewRole">Perfil de acesso</Label>
+                      <Select
+                        id="adminNewRole"
+                        value={newUserRole}
+                        onChange={(e) => setNewUserRole(e.target.value as UserRole)}
+                      >
+                        <option value="user">Usuário padrão</option>
+                        <option value="admin">Administrador</option>
+                      </Select>
+                    </Field>
+
+                    <ButtonGlobal
+                      type="submit"
+                      label={adminSaving ? 'Criando...' : '+ Criar usuário'}
+                      variant="primary"
+                      disabled={
+                        adminSaving ||
+                        !newUserName.trim() ||
+                        !newUserEmail.trim() ||
+                        newUserPassword.length < 6
+                      }
+                    />
+
+                    {adminError ? <SavedMsg role="alert">{adminError}</SavedMsg> : null}
+                    {adminNotice ? <SavedMsg role="status">{adminNotice}</SavedMsg> : null}
+                  </Form>
+                </CardGlobal>
+
+                <CharacterList>
+                  <SectionHeading>Contas ativas ({adminUsers.length})</SectionHeading>
+                  {adminLoading ? (
+                    <EmptyHint>Carregando contas cadastradas...</EmptyHint>
+                  ) : adminUsers.length === 0 ? (
+                    <EmptyHint>Nenhuma conta encontrada no banco.</EmptyHint>
+                  ) : (
+                    adminUsers.map((account) => (
+                      <AdminUserCard key={account.id}>
+                        <AdminUserInfo>
+                          <strong>{account.displayName}</strong>
+                          <span>{account.login}</span>
+                          <AdminBadgesRow>
+                            <TagGlobal tone={account.role === 'admin' ? 'gold' : 'neutral'}>
+                              {account.role === 'admin' ? 'Admin' : 'Usuário'}
+                            </TagGlobal>
+                            <TagGlobal tone={account.hasGeminiApiKey ? 'teal' : 'neutral'}>
+                              {account.hasGeminiApiKey ? 'Chave Gemini ativa' : 'Sem chave Gemini'}
+                            </TagGlobal>
+                          </AdminBadgesRow>
+                        </AdminUserInfo>
+
+                        {account.id !== user?.id ? (
+                          <ButtonGlobal
+                            label="Remover"
+                            onClick={() => void handleDeleteAdminUser(account)}
+                          />
+                        ) : null}
+                      </AdminUserCard>
+                    ))
+                  )}
+
+                  <SectionHeading>Fila de espera ({waitlist.length})</SectionHeading>
+                  {waitlist.length === 0 ? (
+                    <EmptyHint>Ninguém aguardando na fila de espera no momento.</EmptyHint>
+                  ) : (
+                    waitlist.map((entry, idx) => (
+                      <AdminUserCard key={entry.id}>
+                        <AdminUserInfo>
+                          <strong>
+                            #{idx + 1} · {entry.displayName}
+                          </strong>
+                          <span>{entry.email}</span>
+                        </AdminUserInfo>
+                        <CharacterActions>
+                          <ButtonGlobal
+                            label="Usar no formulário"
+                            onClick={() => {
+                              setNewUserName(entry.displayName);
+                              setNewUserEmail(entry.email);
+                            }}
+                          />
+                          <ButtonGlobal
+                            label="Dispensar"
+                            onClick={() => void handleRemoveWaitlist(entry)}
+                          />
+                        </CharacterActions>
+                      </AdminUserCard>
+                    ))
+                  )}
+                </CharacterList>
+              </ProfileGrid>
+            </ProfileStack>
           )}
         </ProfileStack>
       )}

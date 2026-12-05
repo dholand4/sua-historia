@@ -41,7 +41,14 @@ describe('LoginScreen', () => {
   });
 
   it('registers a new user account in the database via Criar conta tab', async () => {
+    const statusSpy = vi.spyOn(authService, 'getRegistrationStatus').mockResolvedValueOnce({
+      maxUsers: 2,
+      currentUsers: 1,
+      slotsAvailable: 1,
+      isFull: false,
+    });
     const registerSpy = vi.spyOn(authService, 'register').mockResolvedValueOnce({
+      waitlisted: false,
       token: 'new-user-token',
       user: {
         id: 'user-new-1',
@@ -79,6 +86,40 @@ describe('LoginScreen', () => {
       password: 'senha123',
       geminiApiKey: 'AIzaSyMinhaChave',
     });
+    statusSpy.mockRestore();
+    registerSpy.mockRestore();
+  });
+
+  it('places extra signups on the waitlist when max users limit is reached', async () => {
+    const statusSpy = vi.spyOn(authService, 'getRegistrationStatus').mockResolvedValueOnce({
+      maxUsers: 2,
+      currentUsers: 2,
+      slotsAvailable: 0,
+      isFull: true,
+    });
+    const registerSpy = vi.spyOn(authService, 'register').mockResolvedValueOnce({
+      waitlisted: true,
+      position: 1,
+      maxUsers: 2,
+      message: 'As 2 vagas disponíveis já estão preenchidas no momento. Seu cadastro entrou na fila de espera.',
+    });
+
+    renderWithProviders(<LoginScreen />, { initialUser: null });
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Criar conta' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Entrar na fila de espera' })).toBeInTheDocument(),
+    );
+
+    await userEvent.type(screen.getByLabelText('Nome de exibição'), 'Terceiro Jogador');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'terceiro@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar na fila de espera' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Fila de espera · Posição #1'),
+    );
+    statusSpy.mockRestore();
     registerSpy.mockRestore();
   });
 

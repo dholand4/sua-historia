@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
-import type { IAuthUser, ILoginInput, IRegisterInput } from '@storyforge/shared';
+import type { IAuthUser, ILoginInput, IRegisterInput, IRegisterResponse } from '@storyforge/shared';
 import {
   clearAuthToken,
   getAuthToken,
@@ -51,10 +51,12 @@ export function AuthProviderGlobal({ children, initialUser }: IAuthProviderGloba
     return res.user;
   }, []);
 
-  const register = useCallback(async (input: IRegisterInput): Promise<IAuthUser> => {
+  const register = useCallback(async (input: IRegisterInput): Promise<IRegisterResponse> => {
     const res = await authService.register(input);
-    setUser(res.user);
-    return res.user;
+    if (!res.waitlisted) {
+      setUser(res.user);
+    }
+    return res;
   }, []);
 
   const markHasGeminiKey = useCallback((hasKey: boolean) => {

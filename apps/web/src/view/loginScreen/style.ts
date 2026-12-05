@@ -145,6 +145,34 @@ export const ErrorText = styled.p`
   background: rgba(242, 139, 130, 0.12);
 `;
 
+export const StatusBanner = styled.div<{ $full?: boolean }>`
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  line-height: 1.5;
+  padding: 10px 14px;
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid
+    ${({ $full }) => ($full ? 'rgba(197, 138, 249, 0.45)' : 'rgba(168, 199, 250, 0.4)')};
+  background: ${({ $full }) =>
+    $full ? 'rgba(197, 138, 249, 0.12)' : 'rgba(0, 74, 119, 0.28)'};
+  color: ${({ $full, theme }) => ($full ? theme.colors.purple : theme.colors.primaryLight)};
+`;
+
+export const WaitlistNotice = styled.div`
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  line-height: 1.55;
+  padding: 12px 14px;
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid rgba(127, 207, 255, 0.45);
+  background: rgba(0, 74, 119, 0.35);
+  color: ${({ theme }) => theme.colors.primaryLight};
+  display: grid;
+  gap: 4px;
+
+  strong {
+    color: ${({ theme }) => theme.colors.textWhite};
+  }
+`;
+
 export const HintText = styled.p`
   margin: 0;
   font-size: ${({ theme }) => theme.fontSizes.xs}px;

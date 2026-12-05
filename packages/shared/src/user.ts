@@ -59,6 +59,35 @@ export interface ILoginResponse {
   user: IAuthUser;
 }
 
+export interface IRegistrationStatus {
+  maxUsers: number;
+  currentUsers: number;
+  slotsAvailable: number;
+  isFull: boolean;
+}
+
+export type IRegisterResponse =
+  | ({ waitlisted: false } & ILoginResponse)
+  | {
+      waitlisted: true;
+      position: number;
+      maxUsers: number;
+      message: string;
+    };
+
+export interface IWaitlistEntry {
+  id: string;
+  email: string;
+  displayName: string;
+  status: 'waiting' | 'approved' | 'dismissed';
+  createdAt: string;
+}
+
+export interface IAdminSettings {
+  maxUsers: number;
+  currentUsers: number;
+}
+
 export interface IUserProfile {
   id: string;
   displayName: string;

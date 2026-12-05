@@ -3,7 +3,14 @@ import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import type { DatabaseSync as SqliteDatabaseSync } from 'node:sqlite';
-import type { IGameSession, IStory, IUserProfile, UserRole } from '@storyforge/shared';
+import type {
+  IGameSession,
+  IStory,
+  IUserProfile,
+  IWaitlistEntry,
+  UserRole,
+} from '@storyforge/shared';
+import { randomUUID } from 'node:crypto';
 import { DEFAULT_PROFILE, DEFAULT_SESSIONS, DEFAULT_STORIES } from './seed-data.js';
 import { eqParam, SupabaseRestClient } from './supabase-rest.client.js';
 
@@ -30,6 +37,8 @@ export const DEFAULT_USER_ID = DEFAULT_PROFILE.id;
 
 const SH_TABLES = {
   users: 'sh_usuarios',
+  systemConfig: 'sh_config_sistema',
+  waitlist: 'sh_fila_espera',
   stories: 'sh_historias',
   sessions: 'sh_sessoes',
   sessionEvents: 'sh_sessao_eventos',
@@ -38,6 +47,8 @@ const SH_TABLES = {
   profiles: 'sh_perfis',
   userSecrets: 'sh_segredos_usuario',
 } as const;
+
+const DEFAULT_MAX_USERS = 2;
 
 function maskApiKey(key: string): string {
   const clean = key.trim();
@@ -108,6 +119,21 @@ export class LocalStoreService {
         updated_at TEXT NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS system_config (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS waitlist (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS stories (
         id TEXT PRIMARY KEY,
         status TEXT NOT NULL,
@@ -159,6 +185,7 @@ export class LocalStoreService {
       CREATE INDEX IF NOT EXISTS idx_sessions_story_id ON sessions(story_id);
       CREATE INDEX IF NOT EXISTS idx_session_events_session_turn ON session_events(session_id, turn_number);
       CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+      CREATE INDEX IF NOT EXISTS idx_waitlist_status_created ON waitlist(status, created_at);
     `);
 
     const cols = db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>;
@@ -482,6 +509,185 @@ export class LocalStoreService {
       .prepare('SELECT user_id FROM user_secrets')
       .all() as Array<{ user_id: string }>;
     return new Set(rows.map((r) => r.user_id));
+  }
+
+  async getMaxUsers(): Promise<number> {
+    if (this.supabase) {
+      const rows = await this.supabase.select<{ value: { maxUsers?: number } }>(
+        SH_TABLES.systemConfig,
+        `select=value&key=${eqParam('max_users')}&limit=1`,
+      );
+      const val = Number(rows[0]?.value?.maxUsers);
+      return Number.isInteger(val) && val >= 1 ? val : DEFAULT_MAX_USERS;
+    }
+
+    const row = this.getSqlite()
+      .prepare('SELECT value FROM system_config WHERE key = ?')
+      .get('max_users') as { value: string } | undefined;
+    if (!row) return DEFAULT_MAX_USERS;
+    try {
+      const parsed = JSON.parse(row.value) as { maxUsers?: number };
+      const val = Number(parsed.maxUsers);
+      return Number.isInteger(val) && val >= 1 ? val : DEFAULT_MAX_USERS;
+    } catch {
+      return DEFAULT_MAX_USERS;
+    }
+  }
+
+  async setMaxUsers(maxUsers: number): Promise<number> {
+    const safeMax = Math.max(1, Math.min(100, Math.floor(maxUsers)));
+    const now = new Date().toISOString();
+
+    if (this.supabase) {
+      await this.supabase.upsert(
+        SH_TABLES.systemConfig,
+        {
+          key: 'max_users',
+          value: { maxUsers: safeMax },
+          updated_at: now,
+        },
+        'key',
+      );
+      return safeMax;
+    }
+
+    this.getSqlite()
+      .prepare(
+        `INSERT INTO system_config (key, value, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET
+           value = excluded.value,
+           updated_at = excluded.updated_at`,
+      )
+      .run('max_users', JSON.stringify({ maxUsers: safeMax }), now);
+    return safeMax;
+  }
+
+  async listWaitlist(): Promise<IWaitlistEntry[]> {
+    if (this.supabase) {
+      const rows = await this.supabase.select<{
+        id: string;
+        email: string;
+        display_name: string;
+        status: 'waiting' | 'approved' | 'dismissed';
+        created_at: string;
+      }>(
+        SH_TABLES.waitlist,
+        `select=id,email,display_name,status,created_at&status=${eqParam('waiting')}&order=created_at.asc`,
+      );
+      return rows.map((row) => ({
+        id: row.id,
+        email: row.email,
+        displayName: row.display_name,
+        status: row.status,
+        createdAt: row.created_at,
+      }));
+    }
+
+    return this.getSqlite()
+      .prepare(
+        `SELECT id, email, display_name as displayName, status, created_at as createdAt
+         FROM waitlist
+         WHERE status = 'waiting'
+         ORDER BY created_at ASC`,
+      )
+      .all() as unknown as IWaitlistEntry[];
+  }
+
+  async upsertWaitlistEntry(
+    email: string,
+    displayName: string,
+  ): Promise<{ entry: IWaitlistEntry; position: number }> {
+    const normalizedEmail = email.trim().toLocaleLowerCase('pt-BR');
+    const cleanName = displayName.trim();
+    const now = new Date().toISOString();
+
+    const currentList = await this.listWaitlist();
+    const existingIndex = currentList.findIndex((item) => item.email === normalizedEmail);
+    if (existingIndex >= 0) {
+      const existing = currentList[existingIndex];
+      if (this.supabase) {
+        await this.supabase.upsert(
+          SH_TABLES.waitlist,
+          {
+            id: existing.id,
+            email: normalizedEmail,
+            display_name: cleanName || existing.displayName,
+            status: 'waiting',
+            created_at: existing.createdAt,
+            updated_at: now,
+          },
+          'id',
+        );
+      } else {
+        this.getSqlite()
+          .prepare('UPDATE waitlist SET display_name = ?, updated_at = ? WHERE id = ?')
+          .run(cleanName || existing.displayName, now, existing.id);
+      }
+      return {
+        entry: { ...existing, displayName: cleanName || existing.displayName },
+        position: existingIndex + 1,
+      };
+    }
+
+    const entry: IWaitlistEntry = {
+      id: `wait-${randomUUID()}`,
+      email: normalizedEmail,
+      displayName: cleanName || 'Interessado',
+      status: 'waiting',
+      createdAt: now,
+    };
+
+    if (this.supabase) {
+      await this.supabase.upsert(
+        SH_TABLES.waitlist,
+        {
+          id: entry.id,
+          email: entry.email,
+          display_name: entry.displayName,
+          status: entry.status,
+          created_at: entry.createdAt,
+          updated_at: now,
+        },
+        'email',
+      );
+    } else {
+      this.getSqlite()
+        .prepare(
+          `INSERT INTO waitlist (id, email, display_name, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(email) DO UPDATE SET
+             display_name = excluded.display_name,
+             status = 'waiting',
+             updated_at = excluded.updated_at`,
+        )
+        .run(entry.id, entry.email, entry.displayName, entry.status, entry.createdAt, now);
+    }
+
+    const updatedList = await this.listWaitlist();
+    const pos = updatedList.findIndex((item) => item.email === normalizedEmail);
+    return {
+      entry,
+      position: pos >= 0 ? pos + 1 : updatedList.length,
+    };
+  }
+
+  async deleteWaitlistEntry(id: string): Promise<boolean> {
+    if (this.supabase) {
+      await this.supabase.remove(SH_TABLES.waitlist, `id=${eqParam(id)}`);
+      return true;
+    }
+    const res = this.getSqlite().prepare('DELETE FROM waitlist WHERE id = ?').run(id);
+    return Number(res.changes) > 0;
+  }
+
+  async deleteWaitlistByEmail(email: string): Promise<void> {
+    const normalized = email.trim().toLocaleLowerCase('pt-BR');
+    if (this.supabase) {
+      await this.supabase.remove(SH_TABLES.waitlist, `email=${eqParam(normalized)}`);
+      return;
+    }
+    this.getSqlite().prepare('DELETE FROM waitlist WHERE email = ?').run(normalized);
   }
 
   async listStories(): Promise<IStory[]> {

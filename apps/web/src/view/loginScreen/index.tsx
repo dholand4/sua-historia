@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { IRegistrationStatus } from '@storyforge/shared';
 import anistageLogo from '@/assets/anistage-logo.jpg';
 import { ButtonGlobal } from '@/components/buttonGlobal';
 import { useAuth } from '@/hooks/useAuth';
+import { authService } from '@/services/authService';
 import { buildPath } from '@/utils/buildPath';
 import {
   ErrorText,
@@ -18,6 +20,8 @@ import {
   LoginViewport,
   ModeTabBtn,
   ModeTabRow,
+  StatusBanner,
+  WaitlistNotice,
 } from './style';
 
 type AuthMode = 'login' | 'register';
@@ -33,10 +37,21 @@ export function LoginScreen() {
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [waitlistMsg, setWaitlistMsg] = useState<{ position: number; message: string } | null>(null);
+  const [regStatus, setRegStatus] = useState<IRegistrationStatus | null>(null);
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setError('');
+    setWaitlistMsg(null);
+    if (nextMode === 'register') {
+      void authService
+        .getRegistrationStatus()
+        .then((status) => setRegStatus(status))
+        .catch(() => {
+          // status informativo opcional
+        });
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -45,15 +60,27 @@ export function LoginScreen() {
     if (mode === 'register' && !displayName.trim()) return;
 
     setError('');
+    setWaitlistMsg(null);
     setSubmitting(true);
     try {
       if (mode === 'register') {
-        await register({
+        const result = await register({
           displayName: displayName.trim(),
           login: login.trim(),
           password,
           geminiApiKey: geminiApiKey.trim() || undefined,
         });
+        if (result.waitlisted) {
+          setWaitlistMsg({ position: result.position, message: result.message });
+          setPassword('');
+          setRegStatus({
+            maxUsers: result.maxUsers,
+            currentUsers: result.maxUsers,
+            slotsAvailable: 0,
+            isFull: true,
+          });
+          return;
+        }
       } else {
         await signIn({ login: login.trim(), password });
       }
@@ -71,6 +98,8 @@ export function LoginScreen() {
     }
   };
 
+  const isWaitlistMode = mode === 'register' && Boolean(regStatus?.isFull);
+
   return (
     <LoginViewport>
       <LoginCard>
@@ -81,7 +110,9 @@ export function LoginScreen() {
             <p>
               {mode === 'login'
                 ? 'Entre com seu e-mail e senha cadastrados.'
-                : 'Crie sua conta para jogar com progresso individual.'}
+                : isWaitlistMode
+                  ? 'Vagas preenchidas — entre na fila de espera.'
+                  : 'Crie sua conta para jogar com progresso individual.'}
             </p>
           </LoginHeaderText>
         </LoginHeader>
@@ -108,6 +139,14 @@ export function LoginScreen() {
         </ModeTabRow>
 
         <LoginForm onSubmit={(e) => void handleSubmit(e)}>
+          {mode === 'register' && regStatus ? (
+            <StatusBanner $full={regStatus.isFull}>
+              {regStatus.isFull
+                ? `Limite atual de ${regStatus.maxUsers} ${regStatus.maxUsers === 1 ? 'vaga atingido' : 'vagas atingido'}. Preencha abaixo para entrar na fila de espera.`
+                : `${regStatus.slotsAvailable} ${regStatus.slotsAvailable === 1 ? 'vaga disponível' : 'vagas disponíveis'} no momento (${regStatus.currentUsers}/${regStatus.maxUsers}).`}
+            </StatusBanner>
+          ) : null}
+
           {mode === 'register' ? (
             <Field>
               <Label htmlFor="registerName">Nome de exibição</Label>
@@ -149,7 +188,7 @@ export function LoginScreen() {
             />
           </Field>
 
-          {mode === 'register' ? (
+          {mode === 'register' && !isWaitlistMode ? (
             <Field>
               <Label htmlFor="registerGeminiKey">Chave da API Gemini (opcional agora)</Label>
               <Input
@@ -165,15 +204,24 @@ export function LoginScreen() {
 
           {error ? <ErrorText role="alert">{error}</ErrorText> : null}
 
+          {waitlistMsg ? (
+            <WaitlistNotice role="status">
+              <strong>Fila de espera · Posição #{waitlistMsg.position}</strong>
+              <span>{waitlistMsg.message}</span>
+            </WaitlistNotice>
+          ) : null}
+
           <ButtonGlobal
             type="submit"
             label={
               submitting
                 ? mode === 'register'
-                  ? 'Criando conta...'
+                  ? 'Enviando...'
                   : 'Entrando...'
                 : mode === 'register'
-                  ? 'Criar conta'
+                  ? isWaitlistMode
+                    ? 'Entrar na fila de espera'
+                    : 'Criar conta'
                   : 'Entrar'
             }
             variant="primary"
