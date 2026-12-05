@@ -2,8 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type {
   IPlayerCharacter,
+  IUserAccountSummary,
   IUserProfile,
   ResponseTokenTier,
+  UserRole,
 } from '@storyforge/shared';
 import { AppShellGlobal } from '@/components/appShellGlobal';
 import { ButtonGlobal } from '@/components/buttonGlobal';
@@ -14,8 +16,12 @@ import { RESPONSE_TOKEN_OPTIONS } from '@/constants/responseTokens';
 import { useAuth } from '@/hooks/useAuth';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProfile } from '@/hooks/useProfile';
+import { authService } from '@/services/authService';
 import { buildPath } from '@/utils/buildPath';
 import {
+  AdminBadgesRow,
+  AdminUserCard,
+  AdminUserInfo,
   ApiKeyBox,
   ApiKeyHeader,
   ApiKeyHint,
@@ -49,13 +55,14 @@ import {
   ToggleList,
 } from './style';
 
-type ProfileTab = 'characters' | 'settings';
+type ProfileTab = 'characters' | 'settings' | 'admin';
 
 export function ProfileScreen() {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, signOut, markHasGeminiKey } = useAuth();
   const { profile, loading, saving, updateProfile } = useProfile();
   const { sessions } = useGameSession();
+  const isAdmin = user?.role === 'admin';
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('characters');
   const [editedDraft, setDraft] = useState<IUserProfile | null>(null);
@@ -69,7 +76,68 @@ export function ProfileScreen() {
   const [charBio, setCharBio] = useState('');
   const [geminiTokenInput, setGeminiTokenInput] = useState('');
 
+  const [adminUsers, setAdminUsers] = useState<IUserAccountSummary[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminSaving, setAdminSaving] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState<UserRole>('user');
+  const [adminNotice, setAdminNotice] = useState('');
+  const [adminError, setAdminError] = useState('');
+
+  const loadAdminUsers = async () => {
+    setAdminLoading(true);
+    setAdminError('');
+    try {
+      const list = await authService.listUsers();
+      setAdminUsers(list);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Erro ao listar usuários.');
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
   const draft = editedDraft ?? profile;
+
+  const handleCreateAdminUser = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!newUserName.trim() || !newUserEmail.trim() || newUserPassword.length < 6) return;
+    setAdminError('');
+    setAdminNotice('');
+    setAdminSaving(true);
+    try {
+      const created = await authService.createUser({
+        displayName: newUserName.trim(),
+        login: newUserEmail.trim(),
+        password: newUserPassword,
+        role: newUserRole,
+      });
+      setAdminUsers((prev) => [...prev, created]);
+      setNewUserName('');
+      setNewUserEmail('');
+      setNewUserPassword('');
+      setNewUserRole('user');
+      setAdminNotice(`Usuário "${created.displayName}" criado no banco.`);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Erro ao criar usuário.');
+    } finally {
+      setAdminSaving(false);
+    }
+  };
+
+  const handleDeleteAdminUser = async (target: IUserAccountSummary) => {
+    setAdminError('');
+    setAdminNotice('');
+    try {
+      await authService.deleteUser(target.id);
+      setAdminUsers((prev) => prev.filter((item) => item.id !== target.id));
+      setAdminNotice(`Conta "${target.login}" removida.`);
+    } catch (err) {
+      setAdminError(err instanceof Error ? err.message : 'Erro ao remover usuário.');
+    }
+  };
 
   const resetCharacterForm = () => {
     setEditingCharId(null);
@@ -90,6 +158,9 @@ export function ProfileScreen() {
       const saved = await updateProfile(payload);
       setDraft(saved);
       setGeminiTokenInput('');
+      if (geminiTokenInput.trim()) {
+        markHasGeminiKey(Boolean(saved.hasGeminiApiKey));
+      }
       setSavedNotice('Preferências salvas.');
     } catch (err) {
       setErrorNotice(err instanceof Error ? err.message : 'Erro ao salvar preferências.');
@@ -103,7 +174,8 @@ export function ProfileScreen() {
       const saved = await updateProfile({ ...draft, geminiApiKey: '' });
       setDraft(saved);
       setGeminiTokenInput('');
-      setSavedNotice('Token pessoal do Gemini removido.');
+      markHasGeminiKey(false);
+      setSavedNotice('Chave pessoal do Gemini removida.');
     } catch (err) {
       setErrorNotice(err instanceof Error ? err.message : 'Erro ao remover token.');
     }
@@ -230,9 +302,10 @@ export function ProfileScreen() {
               <EngineBadge>
                 <IconGlobal name="cpu" size={16} />
                 <span>
-                  {draft.hasGeminiApiKey ? 'Gemini · Token Pessoal' : 'Gemini · Nuvem'}
+                  {draft.hasGeminiApiKey ? 'Gemini · Chave Pessoal' : 'Chave Gemini pendente'}
                 </span>
               </EngineBadge>
+              {isAdmin ? <TagGlobal tone="gold">Admin</TagGlobal> : null}
               {user ? (
                 <ProfileSignOutBtn
                   type="button"
@@ -267,6 +340,20 @@ export function ProfileScreen() {
             >
               Preferências &amp; Conta
             </TabButton>
+            {isAdmin ? (
+              <TabButton
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'admin'}
+                $active={activeTab === 'admin'}
+                onClick={() => {
+                  setActiveTab('admin');
+                  void loadAdminUsers();
+                }}
+              >
+                Usuários (Admin)
+              </TabButton>
+            ) : null}
           </TabBar>
 
           {activeTab === 'characters' ? (
@@ -387,7 +474,7 @@ export function ProfileScreen() {
                 )}
               </CharacterList>
             </ProfileGrid>
-          ) : (
+          ) : activeTab === 'settings' ? (
             <CardGlobal>
               <SectionHeading>Conta e experiência de leitura</SectionHeading>
               <Form onSubmit={(e) => void handleSaveSettings(e)}>
@@ -402,11 +489,11 @@ export function ProfileScreen() {
 
                 <ApiKeyBox>
                   <ApiKeyHeader>
-                    <Label htmlFor="geminiApiKey">Token da API Gemini (pessoal)</Label>
+                    <Label htmlFor="geminiApiKey">Chave da API Gemini (pessoal)</Label>
                     <TagGlobal tone={draft.hasGeminiApiKey ? 'teal' : 'neutral'}>
                       {draft.hasGeminiApiKey
-                        ? `Ativo (${draft.geminiApiKeyMasked ?? 'configurado'})`
-                        : 'Usando padrão do servidor'}
+                        ? `Ativa (${draft.geminiApiKeyMasked ?? 'configurada'})`
+                        : 'Não configurada'}
                     </TagGlobal>
                   </ApiKeyHeader>
 
@@ -418,14 +505,14 @@ export function ProfileScreen() {
                     onChange={(e) => setGeminiTokenInput(e.target.value)}
                     placeholder={
                       draft.hasGeminiApiKey
-                        ? 'Cole um novo token para substituir o atual...'
-                        : 'Cole seu token da API Gemini (Google AI Studio)...'
+                        ? 'Cole uma nova chave para substituir a atual...'
+                        : 'Cole sua chave pessoal da API Gemini (Google AI Studio)...'
                     }
                   />
 
                   <ApiKeyHint>
-                    Endpoint da API Gemini já pré-configurado. Cada login usa o próprio token de
-                    forma isolada (se vazio, usa o `GEMINI_API_KEY` padrão do servidor).
+                    Cada conta usa exclusivamente sua própria chave pessoal da API Gemini salva de
+                    forma privada no banco (não existe chave pública compartilhada no servidor).
                   </ApiKeyHint>
 
                   {draft.hasGeminiApiKey ? (
@@ -530,6 +617,108 @@ export function ProfileScreen() {
                 {savedNotice ? <SavedMsg role="status">{savedNotice}</SavedMsg> : null}
               </Form>
             </CardGlobal>
+          ) : (
+            <ProfileGrid>
+              <CardGlobal>
+                <SectionHeading>Criar usuário no banco</SectionHeading>
+                <Form onSubmit={(e) => void handleCreateAdminUser(e)}>
+                  <Field>
+                    <Label htmlFor="adminNewName">Nome de exibição</Label>
+                    <Input
+                      id="adminNewName"
+                      value={newUserName}
+                      onChange={(e) => setNewUserName(e.target.value)}
+                      placeholder="Ex.: Convidado"
+                      required
+                    />
+                  </Field>
+
+                  <Field>
+                    <Label htmlFor="adminNewEmail">E-mail de acesso</Label>
+                    <Input
+                      id="adminNewEmail"
+                      type="email"
+                      value={newUserEmail}
+                      onChange={(e) => setNewUserEmail(e.target.value)}
+                      placeholder="usuario@exemplo.com"
+                      required
+                    />
+                  </Field>
+
+                  <Field>
+                    <Label htmlFor="adminNewPassword">Senha inicial</Label>
+                    <Input
+                      id="adminNewPassword"
+                      type="password"
+                      minLength={6}
+                      value={newUserPassword}
+                      onChange={(e) => setNewUserPassword(e.target.value)}
+                      placeholder="Mínimo 6 caracteres"
+                      required
+                    />
+                  </Field>
+
+                  <Field>
+                    <Label htmlFor="adminNewRole">Perfil de acesso</Label>
+                    <Select
+                      id="adminNewRole"
+                      value={newUserRole}
+                      onChange={(e) => setNewUserRole(e.target.value as UserRole)}
+                    >
+                      <option value="user">Usuário padrão</option>
+                      <option value="admin">Administrador</option>
+                    </Select>
+                  </Field>
+
+                  <ButtonGlobal
+                    type="submit"
+                    label={adminSaving ? 'Criando...' : '+ Criar usuário'}
+                    variant="primary"
+                    disabled={
+                      adminSaving ||
+                      !newUserName.trim() ||
+                      !newUserEmail.trim() ||
+                      newUserPassword.length < 6
+                    }
+                  />
+
+                  {adminError ? <SavedMsg role="alert">{adminError}</SavedMsg> : null}
+                  {adminNotice ? <SavedMsg role="status">{adminNotice}</SavedMsg> : null}
+                </Form>
+              </CardGlobal>
+
+              <CharacterList>
+                {adminLoading ? (
+                  <EmptyHint>Carregando contas cadastradas...</EmptyHint>
+                ) : adminUsers.length === 0 ? (
+                  <EmptyHint>Nenhuma conta encontrada no banco.</EmptyHint>
+                ) : (
+                  adminUsers.map((account) => (
+                    <AdminUserCard key={account.id}>
+                      <AdminUserInfo>
+                        <strong>{account.displayName}</strong>
+                        <span>{account.login}</span>
+                        <AdminBadgesRow>
+                          <TagGlobal tone={account.role === 'admin' ? 'gold' : 'neutral'}>
+                            {account.role === 'admin' ? 'Admin' : 'Usuário'}
+                          </TagGlobal>
+                          <TagGlobal tone={account.hasGeminiApiKey ? 'teal' : 'neutral'}>
+                            {account.hasGeminiApiKey ? 'Chave Gemini ativa' : 'Sem chave Gemini'}
+                          </TagGlobal>
+                        </AdminBadgesRow>
+                      </AdminUserInfo>
+
+                      {account.id !== user?.id ? (
+                        <ButtonGlobal
+                          label="Remover"
+                          onClick={() => void handleDeleteAdminUser(account)}
+                        />
+                      ) : null}
+                    </AdminUserCard>
+                  ))
+                )}
+              </CharacterList>
+            </ProfileGrid>
           )}
         </ProfileStack>
       )}

@@ -60,9 +60,43 @@ export const LoginHeaderText = styled.div`
 `;
 
 export const LoginForm = styled.form`
-  padding: 24px;
+  padding: 20px 24px 24px;
   display: grid;
-  gap: 18px;
+  gap: 16px;
+`;
+
+export const ModeTabRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 16px 24px 0;
+  padding: 4px;
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  background: ${({ theme }) => theme.colors.background};
+`;
+
+export const ModeTabBtn = styled.button<{ $active: boolean }>`
+  appearance: none;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii.sm}px;
+  padding: 8px 12px;
+  min-height: 38px;
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  font-weight: ${({ $active, theme }) =>
+    $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.tonalContainer : 'transparent'};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.tonalContainerText : theme.colors.textSoft};
+  transition:
+    background ${({ theme }) => theme.transitions.fast},
+    color ${({ theme }) => theme.transitions.fast};
+
+  &:hover {
+    color: ${({ $active, theme }) =>
+      $active ? theme.colors.tonalContainerText : theme.colors.textWhite};
+  }
 `;
 
 export const Field = styled.div`

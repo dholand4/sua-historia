@@ -19,11 +19,11 @@ export class GeminiService {
   private readonly modelCooldownUntil = new Map<string, number>();
 
   get isConfigured(): boolean {
-    return Boolean(process.env.GEMINI_API_KEY?.trim());
+    return false;
   }
 
   hasApiKey(overrideApiKey?: string): boolean {
-    return Boolean(overrideApiKey?.trim()) || this.isConfigured;
+    return Boolean(overrideApiKey?.trim());
   }
 
   private getModelChain(): string[] {
@@ -52,7 +52,7 @@ export class GeminiService {
     },
     transform: (rawText: string, model: string) => T | null,
   ): Promise<T | null> {
-    const apiKey = options.apiKey?.trim() || process.env.GEMINI_API_KEY?.trim();
+    const apiKey = options.apiKey?.trim();
     if (!apiKey) {
       return null;
     }

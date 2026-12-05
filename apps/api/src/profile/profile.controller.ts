@@ -17,7 +17,7 @@ export class ProfileController {
   }
 
   @Put()
-  updateProfile(@Body() body: unknown, @CurrentUser() user?: IAuthUser) {
+  async updateProfile(@Body() body: unknown, @CurrentUser() user?: IAuthUser) {
     const parsed = UserProfileSchema.safeParse(body);
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
@@ -27,10 +27,10 @@ export class ProfileController {
     const { geminiApiKey, ...profileFields } = parsed.data;
 
     if (geminiApiKey !== undefined) {
-      this.store.setUserGeminiApiKey(userId, geminiApiKey);
+      await this.store.setUserGeminiApiKey(userId, geminiApiKey);
     }
 
-    const existing = this.store.getProfile(userId, user?.displayName, user?.login);
+    const existing = await this.store.getProfile(userId, user?.displayName, user?.login);
     const safeProfile: IUserProfile = {
       ...existing,
       ...profileFields,

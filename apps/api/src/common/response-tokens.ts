@@ -4,4 +4,4 @@ export {
   resolveResponseTokenTier,
   type IResponseTokenOption,
   type ITokenBudgetSpec,
-} from '@storyforge/shared';
+} from '../../../../packages/shared/src/responseTokens.js';

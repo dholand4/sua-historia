@@ -126,11 +126,15 @@ export const TabBar = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.radii.md}px;
   background: ${({ theme }) => theme.colors.panel2};
+  flex-wrap: wrap;
 
   ${({ theme }) => theme.media.mobile} {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+
+    > button {
+      flex: 1 1 0;
+    }
   }
 `;
 
@@ -392,4 +396,41 @@ export const EmptyHint = styled.p`
   border-radius: ${({ theme }) => theme.radii.lg}px;
   background: rgba(30, 31, 32, 0.7);
   text-align: center;
+`;
+
+export const AdminUserCard = styled.article`
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.lg}px;
+  background: ${({ theme }) => theme.colors.panel2};
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+export const AdminUserInfo = styled.div`
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+
+  strong {
+    font-family: ${({ theme }) => theme.fonts.heading};
+    font-size: 15px;
+    color: ${({ theme }) => theme.colors.textWhite};
+  }
+
+  span {
+    font-size: ${({ theme }) => theme.fontSizes.sm}px;
+    color: ${({ theme }) => theme.colors.muted};
+    word-break: break-word;
+  }
+`;
+
+export const AdminBadgesRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 `;

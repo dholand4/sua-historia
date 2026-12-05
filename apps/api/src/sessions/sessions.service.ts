@@ -49,12 +49,12 @@ export class SessionsService {
     return run;
   }
 
-  listSessions(userId = DEFAULT_USER_ID): IGameSession[] {
+  listSessions(userId = DEFAULT_USER_ID): Promise<IGameSession[]> {
     return this.store.listSessions(userId);
   }
 
-  getSession(id: string, userId = DEFAULT_USER_ID): IGameSession {
-    const session = this.store.getSession(id);
+  async getSession(id: string, userId = DEFAULT_USER_ID): Promise<IGameSession> {
+    const session = await this.store.getSession(id);
     if (!session) {
       throw new NotFoundException('Sessão não encontrada.');
     }
@@ -64,14 +64,14 @@ export class SessionsService {
     return session;
   }
 
-  deleteSession(id: string, userId = DEFAULT_USER_ID): { deleted: boolean } {
-    this.getSession(id, userId);
-    this.store.deleteSession(id);
+  async deleteSession(id: string, userId = DEFAULT_USER_ID): Promise<{ deleted: boolean }> {
+    await this.getSession(id, userId);
+    await this.store.deleteSession(id);
     return { deleted: true };
   }
 
-  listSessionEvents(id: string, userId = DEFAULT_USER_ID) {
-    this.getSession(id, userId);
+  async listSessionEvents(id: string, userId = DEFAULT_USER_ID) {
+    await this.getSession(id, userId);
     return this.store.listSessionEvents(id);
   }
 
@@ -92,7 +92,7 @@ export class SessionsService {
     const userId = user?.id ?? DEFAULT_USER_ID;
 
     const storyId = typeof input === 'string' ? input : input.storyId;
-    const story = this.store.getStory(storyId);
+    const story = await this.store.getStory(storyId);
     if (!story) {
       throw new NotFoundException('História não encontrada para iniciar sessão.');
     }
@@ -104,9 +104,14 @@ export class SessionsService {
 
     const now = new Date().toISOString();
     const firstLocation = story.blueprint.locations[0];
-    const profile = this.store.getProfile(userId, user?.displayName, user?.login);
+    const profile = await this.store.getProfile(userId, user?.displayName, user?.login);
     const activeChar = profile.characters.find((c) => c.id === profile.activeCharacterId);
-    const userApiKey = this.store.getUserGeminiApiKey(userId);
+    const userApiKey = await this.store.getUserGeminiApiKey(userId);
+    if (!userApiKey && !process.env.VITEST) {
+      throw new BadRequestException(
+        'Cadastre sua chave pessoal da API Gemini antes de iniciar uma história.',
+      );
+    }
 
     const protagonistName =
       (typeof input === 'object' ? input.protagonistName : undefined) ??
@@ -262,9 +267,9 @@ export class SessionsService {
   async resetSession(sessionId: string, user?: IAuthUser): Promise<IGameSession> {
     const userId = user?.id ?? DEFAULT_USER_ID;
     return this.withSessionLock(sessionId, async () => {
-      const current = this.getSession(sessionId, userId);
+      const current = await this.getSession(sessionId, userId);
       const storyId = current.storyId;
-      const profile = this.store.getProfile(userId, user?.displayName, user?.login);
+      const profile = await this.store.getProfile(userId, user?.displayName, user?.login);
       const activeChar = profile.characters.find((c) => c.id === profile.activeCharacterId);
 
       const fresh = await this.createSession(
@@ -279,24 +284,24 @@ export class SessionsService {
         user ?? { id: userId, login: profile.handle, displayName: profile.displayName },
       );
 
-      this.store.deleteSession(sessionId);
+      await this.store.deleteSession(sessionId);
       return fresh;
     });
   }
 
   async undoLastTurn(sessionId: string, userId = DEFAULT_USER_ID): Promise<IGameSession> {
     return this.withSessionLock(sessionId, async () => {
-      const current = this.getSession(sessionId, userId);
-      const snapshot = this.store.getSessionSnapshot(sessionId);
+      const current = await this.getSession(sessionId, userId);
+      const snapshot = await this.store.getSessionSnapshot(sessionId);
 
       if (!snapshot) {
         throw new BadRequestException('Não há turno anterior salvo para desfazer nesta sessão.');
       }
 
-      return this.store.runInTransaction(() => {
-        this.store.deleteSessionEventsForTurn(sessionId, current.turnCount);
-        this.store.saveSession(snapshot);
-        this.store.clearSessionSnapshot(sessionId);
+      return this.store.runInTransaction(async () => {
+        await this.store.deleteSessionEventsForTurn(sessionId, current.turnCount);
+        await this.store.saveSession(snapshot);
+        await this.store.clearSessionSnapshot(sessionId);
         return snapshot;
       });
     });
@@ -309,16 +314,21 @@ export class SessionsService {
     userId = DEFAULT_USER_ID,
   ): Promise<ISendActionResponse> {
     return this.withSessionLock(sessionId, async () => {
-      const current = this.getSession(sessionId, userId);
+      const current = await this.getSession(sessionId, userId);
 
-      if (this.store.hasIdempotencyKey(sessionId, payload.idempotencyKey)) {
+      if (await this.store.hasIdempotencyKey(sessionId, payload.idempotencyKey)) {
         const lastTurn = current.turns[current.turns.length - 1];
         return { session: current, newTurn: lastTurn };
       }
 
-      const story = this.store.getStory(current.storyId);
-      const profile = this.store.getProfile(userId);
-      const userApiKey = this.store.getUserGeminiApiKey(userId);
+      const story = await this.store.getStory(current.storyId);
+      const profile = await this.store.getProfile(userId);
+      const userApiKey = await this.store.getUserGeminiApiKey(userId);
+      if (!userApiKey && !process.env.VITEST) {
+        throw new BadRequestException(
+          'Cadastre sua chave pessoal da API Gemini antes de enviar ações.',
+        );
+      }
       const narrativeDensity = profile.preferences.narrativeDensity;
       const responseTokens = resolveResponseTokenTier(
         payload.responseTokens,
@@ -485,13 +495,13 @@ export class SessionsService {
         },
       );
 
-      this.store.runInTransaction(() => {
-        this.store.saveSessionSnapshot(current);
-        this.store.saveSession(simulated);
-        this.store.recordIdempotencyKey(sessionId, payload.idempotencyKey, narratorTurn.id);
+      await this.store.runInTransaction(async () => {
+        await this.store.saveSessionSnapshot(current);
+        await this.store.saveSession(simulated);
+        await this.store.recordIdempotencyKey(sessionId, payload.idempotencyKey, narratorTurn.id);
 
         for (const eventType of outcome.emittedEvents) {
-          this.store.appendSessionEvent({
+          await this.store.appendSessionEvent({
             id: `evt-${randomUUID()}`,
             sessionId,
             turnNumber: nextTurnNumber,

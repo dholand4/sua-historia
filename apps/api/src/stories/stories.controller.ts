@@ -56,16 +56,16 @@ export class StoriesController {
     if (!parsed.success) {
       throw new BadRequestException(parsed.error.flatten());
     }
-    return this.storiesService.updateDraft(id, parsed.data, user.id);
+    return this.storiesService.updateDraft(id, parsed.data, user.id, user.role === 'admin');
   }
 
   @Post(':id/publish')
   publishStory(@CurrentUser() user: IAuthUser, @Param('id') id: string) {
-    return this.storiesService.publishStory(id, user.id);
+    return this.storiesService.publishStory(id, user.id, user.role === 'admin');
   }
 
   @Delete(':id')
   deleteStory(@CurrentUser() user: IAuthUser, @Param('id') id: string) {
-    return this.storiesService.deleteStory(id, user.id);
+    return this.storiesService.deleteStory(id, user.id, user.role === 'admin');
   }
 }

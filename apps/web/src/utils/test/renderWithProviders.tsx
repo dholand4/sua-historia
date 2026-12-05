@@ -7,8 +7,10 @@ import { ThemeProviderGlobal } from '@/providers/themeProviderGlobal';
 
 const DEFAULT_TEST_USER: IAuthUser = {
   id: 'user-local-1',
-  login: 'daniel',
+  login: 'danielholanda55@gmail.com',
   displayName: 'Daniel Holanda',
+  role: 'admin',
+  hasGeminiApiKey: true,
 };
 
 interface IRenderWithProvidersOptions extends Omit<RenderOptions, 'wrapper'> {

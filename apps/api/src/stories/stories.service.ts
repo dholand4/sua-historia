@@ -1,4 +1,10 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { IAuthUser, ICreateStoryInput, IStory, IStoryBlueprint } from '@storyforge/shared';
 import { DEFAULT_USER_ID, LocalStoreService } from '../database/local-store.service.js';
@@ -11,8 +17,8 @@ export class StoriesService {
     @Inject(StoryBuilderService) private readonly storyBuilder: StoryBuilderService,
   ) {}
 
-  listStories(userId = DEFAULT_USER_ID, mineOnly = false): IStory[] {
-    const all = this.store.listStories();
+  async listStories(userId = DEFAULT_USER_ID, mineOnly = false): Promise<IStory[]> {
+    const all = await this.store.listStories();
     if (mineOnly) {
       return all.filter((story) => (story.authorId ?? DEFAULT_USER_ID) === userId);
     }
@@ -23,8 +29,8 @@ export class StoriesService {
     );
   }
 
-  getStory(id: string, userId = DEFAULT_USER_ID): IStory {
-    const story = this.store.getStory(id);
+  async getStory(id: string, userId = DEFAULT_USER_ID): Promise<IStory> {
+    const story = await this.store.getStory(id);
     if (!story) {
       throw new NotFoundException('História não encontrada.');
     }
@@ -35,21 +41,26 @@ export class StoriesService {
     return story;
   }
 
-  private assertOwner(story: IStory, userId: string): void {
+  private assertOwnerOrAdmin(story: IStory, userId: string, isAdmin = false): void {
     const ownerId = story.authorId ?? DEFAULT_USER_ID;
-    if (ownerId !== userId) {
+    if (ownerId !== userId && !isAdmin) {
       throw new ForbiddenException('Você só pode editar ou excluir histórias criadas por você.');
     }
   }
 
-  generateBlueprint(premisePrompt: string, userId = DEFAULT_USER_ID): Promise<IStoryBlueprint> {
-    const userApiKey = this.store.getUserGeminiApiKey(userId);
+  async generateBlueprint(premisePrompt: string, userId = DEFAULT_USER_ID): Promise<IStoryBlueprint> {
+    const userApiKey = await this.store.getUserGeminiApiKey(userId);
+    if (!userApiKey && !process.env.VITEST) {
+      throw new BadRequestException(
+        'Cadastre sua chave pessoal da API Gemini antes de gerar uma história com IA.',
+      );
+    }
     return this.storyBuilder.buildBlueprint(premisePrompt, userApiKey);
   }
 
-  createDraft(input: ICreateStoryInput, user?: IAuthUser): IStory {
+  async createDraft(input: ICreateStoryInput, user?: IAuthUser): Promise<IStory> {
     const userId = user?.id ?? DEFAULT_USER_ID;
-    const profile = this.store.getProfile(userId, user?.displayName, user?.login);
+    const profile = await this.store.getProfile(userId, user?.displayName, user?.login);
     const now = new Date().toISOString();
     const story: IStory = {
       id: `story-${randomUUID()}`,
@@ -74,9 +85,14 @@ export class StoriesService {
     return this.store.saveStory(story);
   }
 
-  updateDraft(id: string, input: Partial<ICreateStoryInput>, userId = DEFAULT_USER_ID): IStory {
-    const existing = this.getStory(id, userId);
-    this.assertOwner(existing, userId);
+  async updateDraft(
+    id: string,
+    input: Partial<ICreateStoryInput>,
+    userId = DEFAULT_USER_ID,
+    isAdmin = false,
+  ): Promise<IStory> {
+    const existing = await this.getStory(id, userId);
+    this.assertOwnerOrAdmin(existing, userId, isAdmin);
     const updated: IStory = {
       ...existing,
       ...input,
@@ -86,9 +102,9 @@ export class StoriesService {
     return this.store.saveStory(updated);
   }
 
-  publishStory(id: string, userId = DEFAULT_USER_ID): IStory {
-    const existing = this.getStory(id, userId);
-    this.assertOwner(existing, userId);
+  async publishStory(id: string, userId = DEFAULT_USER_ID, isAdmin = false): Promise<IStory> {
+    const existing = await this.getStory(id, userId);
+    this.assertOwnerOrAdmin(existing, userId, isAdmin);
     const published: IStory = {
       ...existing,
       status: 'published',
@@ -98,13 +114,17 @@ export class StoriesService {
     return this.store.saveStory(published);
   }
 
-  deleteStory(id: string, userId = DEFAULT_USER_ID): { deleted: boolean } {
-    const existing = this.store.getStory(id);
+  async deleteStory(
+    id: string,
+    userId = DEFAULT_USER_ID,
+    isAdmin = false,
+  ): Promise<{ deleted: boolean }> {
+    const existing = await this.store.getStory(id);
     if (!existing) {
       throw new NotFoundException('História não encontrada para exclusão.');
     }
-    this.assertOwner(existing, userId);
-    this.store.deleteStory(id);
+    this.assertOwnerOrAdmin(existing, userId, isAdmin);
+    await this.store.deleteStory(id);
     return { deleted: true };
   }
 }

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { buildFallbackBlueprint, type IStoryBlueprint } from '@storyforge/shared';
+import type { IStoryBlueprint } from '@storyforge/shared';
+import { buildFallbackBlueprint } from '../../../../packages/shared/src/fallbackBlueprint.js';
 import { GeminiService } from '../ai/gemini.service.js';
 import { StoryBlueprintSchema } from '../common/zod-schemas.js';
 

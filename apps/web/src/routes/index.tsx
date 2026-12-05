@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { GeminiKeyGateGlobal } from '@/components/geminiKeyGateGlobal';
 import { useAuth } from '@/hooks/useAuth';
 import { HomeScreen } from '@/view/homeScreen';
 import { LoginScreen } from '@/view/loginScreen';
@@ -13,6 +14,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to={ROUTES.login} replace />;
+  if (user.hasGeminiApiKey === false) {
+    return <GeminiKeyGateGlobal />;
+  }
   return <>{children}</>;
 }
 

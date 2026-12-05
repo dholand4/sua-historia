@@ -17,7 +17,7 @@ export interface IAuthenticatedRequest {
 export class AuthGuard implements CanActivate {
   constructor(@Inject(AuthService) private readonly authService: AuthService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<IAuthenticatedRequest>();
     const rawHeader = req.headers.authorization;
     const header = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
@@ -31,7 +31,7 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Token de autenticação ausente.');
     }
 
-    req.user = this.authService.verifyToken(token);
+    req.user = await this.authService.verifyToken(token);
     return true;
   }
 }

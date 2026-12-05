@@ -29,10 +29,10 @@ function createTestServices() {
 }
 
 describe('Narrative Engine & API Services', () => {
-  it('seeds stories and demo session in SQLite memory', () => {
+  it('seeds stories and demo session in SQLite memory', async () => {
     const { storiesService, sessionsService } = createTestServices();
-    expect(storiesService.listStories().length).toBeGreaterThanOrEqual(1);
-    expect(sessionsService.getSession('session-demo-trono').turnCount).toBe(7);
+    expect((await storiesService.listStories()).length).toBeGreaterThanOrEqual(1);
+    expect((await sessionsService.getSession('session-demo-trono')).turnCount).toBe(7);
   });
 
   it('guarantees idempotency on duplicate action requests', async () => {
@@ -51,7 +51,7 @@ describe('Narrative Engine & API Services', () => {
     expect(first.session.turnCount).toBe(8);
     expect(first.newTurn.text.trim().endsWith('?')).toBe(true);
     expect(second.session.turnCount).toBe(8);
-    expect(sessionsService.listSessionEvents('session-demo-trono').length).toBe(2);
+    expect((await sessionsService.listSessionEvents('session-demo-trono')).length).toBe(2);
   });
 
   it('activates regional world events without leaking knowledge to distant players', async () => {
@@ -85,7 +85,7 @@ describe('Narrative Engine & API Services', () => {
 
     expect(blueprint.genre).toBe('Ficção científica');
 
-    const draft = storiesService.createDraft({
+    const draft = await storiesService.createDraft({
       title: 'Órbita Zero',
       subtitle: 'Sobrevivência no vácuo',
       premisePrompt: 'Uma estação espacial sofre uma falha de oxigênio em órbita.',
@@ -93,17 +93,15 @@ describe('Narrative Engine & API Services', () => {
       blueprint,
     });
 
-    const published = storiesService.publishStory(draft.id);
+    const published = await storiesService.publishStory(draft.id);
     expect(published.status).toBe('published');
     expect(published.version).toBe(1);
   });
 
   it('generates an interactive opening scene with closing question on turn 1', async () => {
     const { storiesService, sessionsService } = createTestServices();
-    const session = await sessionsService.createSession(
-      storiesService.listStories()[0].id,
-      'Conde de Valen',
-    );
+    const stories = await storiesService.listStories();
+    const session = await sessionsService.createSession(stories[0].id, 'Conde de Valen');
     const openingTurn = session.turns[1];
     expect(openingTurn.speaker).toBe('narrator');
     expect(openingTurn.text.trim().endsWith('?')).toBe(true);
@@ -111,11 +109,11 @@ describe('Narrative Engine & API Services', () => {
 
   it('deletes a story and removes its sessions', async () => {
     const { storiesService, sessionsService } = createTestServices();
-    const storyId = storiesService.listStories()[0].id;
-    const result = storiesService.deleteStory(storyId);
+    const storyId = (await storiesService.listStories())[0].id;
+    const result = await storiesService.deleteStory(storyId);
     expect(result.deleted).toBe(true);
-    expect(storiesService.listStories().some((s) => s.id === storyId)).toBe(false);
-    expect(sessionsService.listSessions().some((s) => s.storyId === storyId)).toBe(false);
+    expect((await storiesService.listStories()).some((s) => s.id === storyId)).toBe(false);
+    expect((await sessionsService.listSessions()).some((s) => s.storyId === storyId)).toBe(false);
   });
 
   it('resets an existing session back to turn 1', async () => {
@@ -129,12 +127,14 @@ describe('Narrative Engine & API Services', () => {
     expect(reset.id).not.toBe('session-demo-trono');
     expect(reset.turnCount).toBe(1);
     expect(reset.worldState.worldDay).toBe(1);
-    expect(sessionsService.listSessions().some((s) => s.id === 'session-demo-trono')).toBe(false);
+    expect((await sessionsService.listSessions()).some((s) => s.id === 'session-demo-trono')).toBe(
+      false,
+    );
   });
 
   it('persists coverImage, stats, keywordBook and commands and injects matching lore', async () => {
     const { storiesService, sessionsService } = createTestServices();
-    const draft = storiesService.createDraft({
+    const draft = await storiesService.createDraft({
       title: 'Campus Seul',
       subtitle: 'Drama universitário',
       coverImage: 'data:image/png;base64,abc',
@@ -196,7 +196,7 @@ describe('Narrative Engine & API Services', () => {
       },
     });
 
-    const published = storiesService.publishStory(draft.id);
+    const published = await storiesService.publishStory(draft.id);
     expect(published.coverImage).toBe('data:image/png;base64,abc');
 
     const session = await sessionsService.createSession(published.id);
@@ -221,7 +221,7 @@ describe('Narrative Engine & API Services', () => {
 
   it('expands short AI narration via plain-text continuations when user picks 5x (4000 tokens)', async () => {
     const gemini = new GeminiService();
-    vi.spyOn(gemini, 'isConfigured', 'get').mockReturnValue(true);
+    vi.spyOn(gemini, 'hasApiKey').mockReturnValue(true);
 
     const shortFirstBeat = 'Cena inicial intensa no refeitório. '.repeat(90); // ~3.240 chars
     const extraBeat = 'As reações ao redor se espalham rapidamente entre as mesas. '.repeat(60); // ~3.480 chars
@@ -238,7 +238,7 @@ describe('Narrative Engine & API Services', () => {
 
     const resolver = new ActionResolverService(gemini);
     const { sessionsService } = createTestServices();
-    const session = sessionsService.getSession('session-demo-trono');
+    const session = await sessionsService.getSession('session-demo-trono');
 
     const result1x = await resolver.resolveAction('Falo baixo.', 'ctx', session, 'balanced', 800);
     expect(textSpy).not.toHaveBeenCalled();
@@ -252,7 +252,7 @@ describe('Narrative Engine & API Services', () => {
 
   it('propagates a cross-region king assassination to his home state and crowns a new ruler', async () => {
     const { store, storiesService, sessionsService } = createTestServices();
-    const story = storiesService.createDraft({
+    const story = await storiesService.createDraft({
       title: 'Coroas Divididas',
       subtitle: 'Reinos vizinhos em tensão',
       premisePrompt: 'O Rei Aldric de Valen viaja em missão diplomática para o estado de Arthen.',
@@ -379,7 +379,7 @@ describe('Narrative Engine & API Services', () => {
         ],
       },
       afterSuccession.session,
-      store.getStory(story.id),
+      await store.getStory(story.id),
     );
     expect(validated.characterUpdates).toBeUndefined();
   });
@@ -404,15 +404,15 @@ describe('Narrative Engine & API Services', () => {
     const undone = await sessionsService.undoLastTurn('session-demo-trono');
     expect(undone.turnCount).toBe(8);
 
-    const deleted = sessionsService.deleteSession('session-demo-trono');
+    const deleted = await sessionsService.deleteSession('session-demo-trono');
     expect(deleted.deleted).toBe(true);
 
     const profileController = new ProfileController(store);
-    expect(() =>
-      profileController.updateProfile({ displayName: '' }),
-    ).toThrow(BadRequestException);
+    await expect(profileController.updateProfile({ displayName: '' })).rejects.toThrow(
+      BadRequestException,
+    );
 
-    const updated = profileController.updateProfile({
+    const updated = await profileController.updateProfile({
       id: 'tentativa-de-trocar-id',
       displayName: 'Daniel Atualizado',
       handle: '@daniel',
@@ -431,22 +431,51 @@ describe('Narrative Engine & API Services', () => {
     expect(updated.displayName).toBe('Daniel Atualizado');
   });
 
-  it('supports 2 env logins, shared published stories, isolated progress and per-user Gemini tokens', async () => {
+  it('supports DB-backed users, admin account, self-registration, shared published stories and personal-only Gemini tokens', async () => {
     const { store, storiesService, sessionsService } = createTestServices();
-    const authService = new AuthService();
+    const authService = new AuthService(store);
 
-    const login1 = authService.login('daniel', '123456');
-    const login2 = authService.login('jogador2', '123456');
+    // Admin bootstrap login em SQLite local
+    const login1 = await authService.login('danielholanda55@gmail.com', '123456');
     expect(login1.user.id).toBe('user-local-1');
-    expect(login2.user.id).toBe('user-local-2');
-    expect(authService.verifyToken(login2.token).id).toBe('user-local-2');
-    expect(() => authService.login('daniel', 'senha-errada')).toThrow(UnauthorizedException);
+    expect(login1.user.role).toBe('admin');
+    expect(login1.user.hasGeminiApiKey).toBe(false);
+
+    // Novo usuário criado no banco via cadastro
+    const login2 = await authService.register({
+      login: 'jogador2@exemplo.com',
+      password: 'senha-forte-2',
+      displayName: 'Jogador 2',
+    });
+    expect(login2.user.role).toBe('user');
+    expect((await authService.verifyToken(login2.token)).id).toBe(login2.user.id);
+    await expect(authService.login('danielholanda55@gmail.com', 'senha-errada')).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    // Admin lista e gerencia usuários; usuário comum não tem acesso
+    const usersAsAdmin = await authService.listUsersForAdmin(login1.user);
+    expect(usersAsAdmin).toHaveLength(2);
+    await expect(authService.listUsersForAdmin(login2.user)).rejects.toThrow(ForbiddenException);
+
+    // GeminiService NUNCA usa chave pública de servidor (process.env.GEMINI_API_KEY)
+    const prevEnvKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'AIzaPublicShouldBeIgnored';
+    try {
+      const gemini = new GeminiService();
+      expect(gemini.isConfigured).toBe(false);
+      expect(gemini.hasApiKey()).toBe(false);
+      expect(gemini.hasApiKey('AIzaPersonalUserKey')).toBe(true);
+    } finally {
+      if (prevEnvKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevEnvKey;
+    }
 
     // User 1 cria e publica uma história
-    const draft = storiesService.createDraft(
+    const draft = await storiesService.createDraft(
       {
         title: 'História Compartilhada',
-        subtitle: 'Visível aos dois logins',
+        subtitle: 'Visível aos usuários cadastrados',
         premisePrompt: 'Um reino dividido.',
         tags: ['Fantasia'],
         blueprint: {
@@ -466,18 +495,24 @@ describe('Narrative Engine & API Services', () => {
     );
 
     // Enquanto rascunho, User 2 não vê nem no catálogo nem no Estúdio
-    expect(storiesService.listStories(login2.user.id).some((s) => s.id === draft.id)).toBe(false);
-
-    // Após publicada, User 2 vê no catálogo, mas NÃO no seu Estúdio (mineOnly=true) e NÃO pode editar/excluir
-    storiesService.publishStory(draft.id, login1.user.id);
-    expect(storiesService.listStories(login2.user.id).some((s) => s.id === draft.id)).toBe(true);
-    expect(storiesService.listStories(login2.user.id, true).some((s) => s.id === draft.id)).toBe(
+    expect((await storiesService.listStories(login2.user.id)).some((s) => s.id === draft.id)).toBe(
       false,
     );
-    expect(() =>
+
+    // Após publicada, User 2 vê no catálogo, mas NÃO no seu Estúdio (mineOnly=true) e NÃO pode editar/excluir
+    await storiesService.publishStory(draft.id, login1.user.id);
+    expect((await storiesService.listStories(login2.user.id)).some((s) => s.id === draft.id)).toBe(
+      true,
+    );
+    expect(
+      (await storiesService.listStories(login2.user.id, true)).some((s) => s.id === draft.id),
+    ).toBe(false);
+    await expect(
       storiesService.updateDraft(draft.id, { title: 'Hack' }, login2.user.id),
-    ).toThrow(ForbiddenException);
-    expect(() => storiesService.deleteStory(draft.id, login2.user.id)).toThrow(ForbiddenException);
+    ).rejects.toThrow(ForbiddenException);
+    await expect(storiesService.deleteStory(draft.id, login2.user.id)).rejects.toThrow(
+      ForbiddenException,
+    );
 
     // Cada usuário joga a mesma história com progresso totalmente individual
     const sessionUser1 = await sessionsService.createSession({ storyId: draft.id }, login1.user);
@@ -490,18 +525,20 @@ describe('Narrative Engine & API Services', () => {
       login1.user.id,
     );
 
-    expect(sessionsService.getSession(sessionUser1.id, login1.user.id).turnCount).toBe(2);
-    expect(sessionsService.getSession(sessionUser2.id, login2.user.id).turnCount).toBe(1);
-    expect(sessionsService.listSessions(login2.user.id).every((s) => s.userId === login2.user.id)).toBe(
-      true,
-    );
-    expect(() => sessionsService.getSession(sessionUser1.id, login2.user.id)).toThrow(
+    expect((await sessionsService.getSession(sessionUser1.id, login1.user.id)).turnCount).toBe(2);
+    expect((await sessionsService.getSession(sessionUser2.id, login2.user.id)).turnCount).toBe(1);
+    expect(
+      (await sessionsService.listSessions(login2.user.id)).every(
+        (s) => s.userId === login2.user.id,
+      ),
+    ).toBe(true);
+    await expect(sessionsService.getSession(sessionUser1.id, login2.user.id)).rejects.toThrow(
       ForbiddenException,
     );
 
     // Token Gemini pessoal isolado por usuário (nunca exposto em texto puro no GET/PUT profile)
     const profileController = new ProfileController(store);
-    const savedProfile2 = profileController.updateProfile(
+    const savedProfile2 = await profileController.updateProfile(
       {
         displayName: 'Jogador Dois',
         handle: '@j2',
@@ -521,7 +558,12 @@ describe('Narrative Engine & API Services', () => {
     expect(savedProfile2.hasGeminiApiKey).toBe(true);
     expect(savedProfile2.geminiApiKeyMasked).toBe('AIza••••ser2');
     expect(savedProfile2.geminiApiKey).toBeUndefined();
-    expect(store.getUserGeminiApiKey(login2.user.id)).toBe('AIzaSyFakePersonalTokenUser2');
-    expect(store.getUserGeminiApiKey(login1.user.id)).toBeUndefined();
+    expect(await store.getUserGeminiApiKey(login2.user.id)).toBe('AIzaSyFakePersonalTokenUser2');
+    expect(await store.getUserGeminiApiKey(login1.user.id)).toBeUndefined();
+
+    // Admin pode remover conta de outro usuário
+    const deletedUser = await authService.deleteUserAsAdmin(login1.user, login2.user.id);
+    expect(deletedUser.deleted).toBe(true);
+    expect((await authService.listUsersForAdmin(login1.user))).toHaveLength(1);
   });
 });

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
-import type { IAuthUser, ILoginInput } from '@storyforge/shared';
+import type { IAuthUser, ILoginInput, IRegisterInput } from '@storyforge/shared';
 import {
   clearAuthToken,
   getAuthToken,
@@ -51,14 +51,24 @@ export function AuthProviderGlobal({ children, initialUser }: IAuthProviderGloba
     return res.user;
   }, []);
 
+  const register = useCallback(async (input: IRegisterInput): Promise<IAuthUser> => {
+    const res = await authService.register(input);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
+  const markHasGeminiKey = useCallback((hasKey: boolean) => {
+    setUser((prev) => (prev ? { ...prev, hasGeminiApiKey: hasKey } : prev));
+  }, []);
+
   const signOut = useCallback(() => {
     authService.logout();
     setUser(null);
   }, []);
 
   const value = useMemo<IAuthContextValue>(
-    () => ({ user, loading, signIn, signOut }),
-    [user, loading, signIn, signOut],
+    () => ({ user, loading, signIn, register, markHasGeminiKey, signOut }),
+    [user, loading, signIn, register, markHasGeminiKey, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

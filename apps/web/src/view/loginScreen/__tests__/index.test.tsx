@@ -6,10 +6,16 @@ import { renderWithProviders } from '@/utils/test/renderWithProviders';
 import { LoginScreen } from '..';
 
 describe('LoginScreen', () => {
-  it('authenticates user and navigates to home', async () => {
+  it('authenticates user by email and navigates to home', async () => {
     const loginSpy = vi.spyOn(authService, 'login').mockResolvedValueOnce({
       token: 'fake-token',
-      user: { id: 'user-local-2', login: 'jogador2', displayName: 'Jogador 2' },
+      user: {
+        id: 'user-local-1',
+        login: 'danielholanda55@gmail.com',
+        displayName: 'Daniel Holanda',
+        role: 'admin',
+        hasGeminiApiKey: true,
+      },
     });
 
     renderWithProviders(
@@ -20,30 +26,75 @@ describe('LoginScreen', () => {
       { initialEntries: ['/login'], initialUser: null },
     );
 
-    await userEvent.type(screen.getByLabelText('Usuário'), 'jogador2');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'danielholanda55@gmail.com');
     await userEvent.type(screen.getByLabelText('Senha'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     await waitFor(() =>
       expect(screen.getByText('Catálogo de Histórias')).toBeInTheDocument(),
     );
-    expect(loginSpy).toHaveBeenCalledWith({ login: 'jogador2', password: '123456' });
+    expect(loginSpy).toHaveBeenCalledWith({
+      login: 'danielholanda55@gmail.com',
+      password: '123456',
+    });
     loginSpy.mockRestore();
+  });
+
+  it('registers a new user account in the database via Criar conta tab', async () => {
+    const registerSpy = vi.spyOn(authService, 'register').mockResolvedValueOnce({
+      token: 'new-user-token',
+      user: {
+        id: 'user-new-1',
+        login: 'novo@exemplo.com',
+        displayName: 'Novo Jogador',
+        role: 'user',
+        hasGeminiApiKey: true,
+      },
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginScreen />} />
+        <Route path="/" element={<div>Catálogo de Histórias</div>} />
+      </Routes>,
+      { initialEntries: ['/login'], initialUser: null },
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Criar conta' }));
+    await userEvent.type(screen.getByLabelText('Nome de exibição'), 'Novo Jogador');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'novo@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha123');
+    await userEvent.type(
+      screen.getByLabelText('Chave da API Gemini (opcional agora)'),
+      'AIzaSyMinhaChave',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Catálogo de Histórias')).toBeInTheDocument(),
+    );
+    expect(registerSpy).toHaveBeenCalledWith({
+      displayName: 'Novo Jogador',
+      login: 'novo@exemplo.com',
+      password: 'senha123',
+      geminiApiKey: 'AIzaSyMinhaChave',
+    });
+    registerSpy.mockRestore();
   });
 
   it('shows error message when credentials are invalid', async () => {
     const loginSpy = vi
       .spyOn(authService, 'login')
-      .mockRejectedValueOnce(new Error('Usuário ou senha inválidos.'));
+      .mockRejectedValueOnce(new Error('E-mail ou senha inválidos.'));
 
     renderWithProviders(<LoginScreen />, { initialUser: null });
 
-    await userEvent.type(screen.getByLabelText('Usuário'), 'errado');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'errado@exemplo.com');
     await userEvent.type(screen.getByLabelText('Senha'), 'errada');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Usuário ou senha inválidos.'),
+      expect(screen.getByRole('alert')).toHaveTextContent('E-mail ou senha inválidos.'),
     );
     loginSpy.mockRestore();
   });

@@ -216,7 +216,10 @@ export function AppShellGlobal({
                     {!isCompact ? (
                       <UserInfo>
                         <strong>{user.displayName}</strong>
-                        <small>@{user.login} · Gemini</small>
+                        <small>
+                          {user.login.includes('@') ? user.login : `@${user.login}`}
+                          {user.role === 'admin' ? ' · Admin' : ''}
+                        </small>
                       </UserInfo>
                     ) : null}
                   </ProfileStripBtn>
