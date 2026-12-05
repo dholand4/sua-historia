@@ -18,7 +18,10 @@ import { StoriesService } from './stories/stories.service.js';
 @Module({
   controllers: [AuthController, StoriesController, SessionsController, ProfileController],
   providers: [
-    LocalStoreService,
+    {
+      provide: LocalStoreService,
+      useFactory: () => new LocalStoreService(),
+    },
     AuthService,
     AuthGuard,
     GeminiService,

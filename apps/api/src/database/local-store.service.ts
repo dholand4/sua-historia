@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -58,8 +58,8 @@ export class LocalStoreService {
   private readonly supabase: SupabaseRestClient | null = null;
 
   constructor(
-    dbPath = resolve(process.cwd(), 'data', 'storyforge.db'),
-    seedDemoData = false,
+    @Optional() dbPath = resolve(process.cwd(), 'data', 'storyforge.db'),
+    @Optional() seedDemoData = false,
   ) {
     const supabaseUrl = process.env.SUPABASE_URL?.trim();
     const supabaseKey =
