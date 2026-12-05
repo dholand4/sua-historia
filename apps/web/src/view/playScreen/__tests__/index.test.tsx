@@ -247,4 +247,65 @@ describe('PlayScreen', () => {
     );
     spy.mockRestore();
   });
+
+  it('regenerates the last narrator response and supports editing the last player action', async () => {
+    const undoSpy = vi.spyOn(sessionService, 'undoLastTurn');
+    const sendSpy = vi.spyOn(sessionService, 'sendAction');
+
+    renderPlayRoute(sessionId);
+    await waitFor(() => expect(screen.getByLabelText('O que você faz?')).toBeInTheDocument());
+
+    await userEvent.type(screen.getByLabelText('O que você faz?'), 'Examino o selo real na mesa.');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar ação' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Regenerar resposta' })).toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Regenerar resposta' }));
+    await waitFor(() => expect(undoSpy).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(sendSpy).toHaveBeenCalledTimes(2));
+    expect(sendSpy).toHaveBeenLastCalledWith(
+      sessionId,
+      expect.objectContaining({ actionText: 'Examino o selo real na mesa.' }),
+      expect.any(Function),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Editar última ação' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('O que você faz?')).toHaveValue('Examino o selo real na mesa.'),
+    );
+
+    undoSpy.mockRestore();
+    sendSpy.mockRestore();
+  });
+
+  it('starts with action suggestions collapsed on narrow mobile screens and expands on tap', async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(max-width: 560px)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      renderPlayRoute(sessionId);
+      const toggleBtn = await waitFor(() =>
+        screen.getByRole('button', { name: /Sugestões \(\d+\)/ }),
+      );
+      expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(toggleBtn);
+      expect(screen.getByRole('button', { name: 'Ocultar sugestões' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });

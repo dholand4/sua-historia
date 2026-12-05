@@ -4,6 +4,10 @@ export const ProfileStack = styled.div`
   display: flex;
   flex-direction: column;
   gap: 24px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 16px;
+  }
 `;
 
 export const ProfileHeroCard = styled.section`
@@ -16,6 +20,47 @@ export const ProfileHeroCard = styled.section`
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 14px;
+    gap: 12px;
+  }
+`;
+
+export const ProfileHeroActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    justify-content: space-between;
+  }
+`;
+
+export const ProfileSignOutBtn = styled.button`
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: ${({ theme }) => theme.radii.md}px;
+  border: 1px solid rgba(242, 139, 130, 0.35);
+  background: rgba(242, 139, 130, 0.08);
+  color: ${({ theme }) => theme.colors.red};
+  padding: 8px 12px;
+  font-size: ${({ theme }) => theme.fontSizes.sm}px;
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
+  transition: background ${({ theme }) => theme.transitions.fast};
+
+  &:hover {
+    background: rgba(242, 139, 130, 0.16);
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 38px;
+  }
 `;
 
 export const ProfileIdentity = styled.div`
@@ -81,6 +126,12 @@ export const TabBar = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: ${({ theme }) => theme.radii.md}px;
   background: ${({ theme }) => theme.colors.panel2};
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 `;
 
 export const TabButton = styled.button<{ $active: boolean }>`
@@ -102,6 +153,12 @@ export const TabButton = styled.button<{ $active: boolean }>`
   &:hover {
     color: ${({ $active, theme }) =>
       $active ? theme.colors.tonalContainerText : theme.colors.textWhite};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: ${({ theme }) => theme.fontSizes.xs}px;
   }
 `;
 
@@ -150,6 +207,11 @@ export const Input = styled.input`
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+    min-height: 44px;
+  }
 `;
 
 export const Textarea = styled.textarea`
@@ -173,6 +235,10 @@ export const Textarea = styled.textarea`
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+  }
 `;
 
 export const Select = styled.select`
@@ -187,6 +253,11 @@ export const Select = styled.select`
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+    min-height: 44px;
   }
 `;
 
@@ -215,6 +286,11 @@ export const CheckboxRow = styled.label`
     accent-color: ${({ theme }) => theme.colors.primary};
     cursor: pointer;
     flex-shrink: 0;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 48px;
+    padding: 12px;
   }
 `;
 

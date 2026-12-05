@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import anistageLogo from '@/assets/anistage-logo.jpg';
 import { IconGlobal } from '@/components/iconGlobal';
 import { useAuth } from '@/hooks/useAuth';
@@ -7,6 +7,10 @@ import { buildPath } from '@/utils/buildPath';
 import {
   AvatarCircle,
   BackButton,
+  BottomNavBadge,
+  BottomNavLabel,
+  BottomNavPill,
+  BottomNavTab,
   BrandBar,
   BrandButton,
   BrandLogoWrap,
@@ -20,6 +24,7 @@ import {
   LogoutButton,
   Main,
   MenuButton,
+  MobileBottomNav,
   MobileCloseBtn,
   MobileOverlay,
   NavItem,
@@ -59,9 +64,14 @@ export function AppShellGlobal({
   children,
 }: IAppShellGlobalProps) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, signOut } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  const isHomeRoute = pathname === buildPath('home');
+  const isStudioRoute = pathname.startsWith(buildPath('studio'));
+  const isProfileRoute = pathname.startsWith(buildPath('profile'));
 
   const closeSidebar = () => setSidebarOpen(false);
 
@@ -257,8 +267,71 @@ export function AppShellGlobal({
           </HeaderInner>
         </StickyHeader>
 
-        <Container>{children}</Container>
+        <Container $hasBottomNav={!hideSidebar}>{children}</Container>
       </Main>
+
+      {!hideSidebar ? (
+        <MobileBottomNav aria-label="Navegação inferior">
+          <BottomNavTab
+            type="button"
+            $active={isHomeRoute && !sidebarOpen}
+            aria-current={isHomeRoute ? 'page' : undefined}
+            onClick={() => {
+              closeSidebar();
+              navigate(buildPath('home'));
+            }}
+          >
+            <BottomNavPill $active={isHomeRoute && !sidebarOpen}>
+              <IconGlobal name="compass" size={18} />
+            </BottomNavPill>
+            <BottomNavLabel $active={isHomeRoute && !sidebarOpen}>Histórias</BottomNavLabel>
+          </BottomNavTab>
+
+          <BottomNavTab
+            type="button"
+            $active={isStudioRoute && !sidebarOpen}
+            aria-current={isStudioRoute ? 'page' : undefined}
+            onClick={() => {
+              closeSidebar();
+              navigate(buildPath('studio'));
+            }}
+          >
+            <BottomNavPill $active={isStudioRoute && !sidebarOpen}>
+              <IconGlobal name="bookMarked" size={18} />
+            </BottomNavPill>
+            <BottomNavLabel $active={isStudioRoute && !sidebarOpen}>Estúdio</BottomNavLabel>
+          </BottomNavTab>
+
+          <BottomNavTab
+            type="button"
+            $active={sidebarOpen}
+            onClick={() => setSidebarOpen((prev) => !prev)}
+          >
+            <BottomNavPill $active={sidebarOpen}>
+              <IconGlobal name="bookOpen" size={18} />
+              {recentPlayed.length > 0 ? (
+                <BottomNavBadge>{recentPlayed.length}</BottomNavBadge>
+              ) : null}
+            </BottomNavPill>
+            <BottomNavLabel $active={sidebarOpen}>Recentes</BottomNavLabel>
+          </BottomNavTab>
+
+          <BottomNavTab
+            type="button"
+            $active={isProfileRoute && !sidebarOpen}
+            aria-current={isProfileRoute ? 'page' : undefined}
+            onClick={() => {
+              closeSidebar();
+              navigate(buildPath('profile'));
+            }}
+          >
+            <BottomNavPill $active={isProfileRoute && !sidebarOpen}>
+              <IconGlobal name="user" size={18} />
+            </BottomNavPill>
+            <BottomNavLabel $active={isProfileRoute && !sidebarOpen}>Perfil</BottomNavLabel>
+          </BottomNavTab>
+        </MobileBottomNav>
+      ) : null}
     </Layout>
   );
 }

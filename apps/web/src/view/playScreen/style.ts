@@ -9,10 +9,10 @@ const geminiShimmer = keyframes`
   }
 `;
 
-export const StageViewport = styled.div`
+export const StageViewport = styled.div<{ $viewportHeight?: number | null }>`
   display: flex;
   flex-direction: row;
-  height: 100dvh;
+  height: ${({ $viewportHeight }) => ($viewportHeight ? `${$viewportHeight}px` : '100dvh')};
   width: 100%;
   background: ${({ theme }) => theme.colors.background};
   color: ${({ theme }) => theme.colors.text};
@@ -45,7 +45,7 @@ export const StageHeader = styled.header`
   padding: 10px 20px;
 
   ${({ theme }) => theme.media.mobile} {
-    padding: 8px 14px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
     gap: 8px;
   }
 `;
@@ -77,6 +77,11 @@ export const HeaderBackBtn = styled.button`
   &:hover {
     background: ${({ theme }) => theme.colors.secondaryHover};
     color: ${({ theme }) => theme.colors.textWhite};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 36px;
+    padding: 6px 10px;
   }
 `;
 
@@ -134,6 +139,19 @@ export const HeaderActions = styled.div`
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 `;
 
 export const TopActionBtn = styled.button<{ $active?: boolean }>`
@@ -168,6 +186,13 @@ export const TopActionBtn = styled.button<{ $active?: boolean }>`
     opacity: 0.4;
     cursor: not-allowed;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 34px;
+    padding: 6px 12px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    font-size: ${({ theme }) => theme.fontSizes.xs}px;
+  }
 `;
 
 /* ── Full-Height OOC Narrative Chat Stream ── */
@@ -183,10 +208,12 @@ export const ChatFeed = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding: 28px 32px;
 
   ${({ theme }) => theme.media.mobile} {
-    padding: 18px 16px;
+    padding: 14px 14px 20px;
   }
 `;
 
@@ -197,6 +224,10 @@ export const NarrativeInner = styled.div`
   display: flex;
   flex-direction: column;
   gap: 24px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 18px;
+  }
 `;
 
 /* ── Prólogo / Sumário Card (AniStage) ── */
@@ -331,7 +362,8 @@ export const PlayerBubble = styled.article`
   gap: 6px;
 
   ${({ theme }) => theme.media.mobile} {
-    max-width: 90%;
+    max-width: 92%;
+    padding: 10px 14px;
   }
 `;
 
@@ -361,6 +393,10 @@ export const PlayerAvatarBadge = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.sm}px;
   font-weight: ${({ theme }) => theme.fontWeights.semibold};
   flex-shrink: 0;
+
+  ${({ theme }) => theme.media.mobile} {
+    display: none;
+  }
 `;
 
 /* ── Narrator Prose (AniStage clean OOC stream) ── */
@@ -409,6 +445,48 @@ export const EventTags = styled.div`
   flex-wrap: wrap;
   gap: 6px;
   padding-top: 2px;
+`;
+
+export const TurnActionRow = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+`;
+
+export const TurnActionBtn = styled.button`
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.pill}px;
+  background: rgba(30, 31, 32, 0.72);
+  color: ${({ theme }) => theme.colors.muted};
+  padding: 5px 11px;
+  font-size: ${({ theme }) => theme.fontSizes.xs}px;
+  font-weight: ${({ theme }) => theme.fontWeights.medium};
+  transition:
+    background ${({ theme }) => theme.transitions.fast},
+    border-color ${({ theme }) => theme.transitions.fast},
+    color ${({ theme }) => theme.transitions.fast};
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.panel3};
+    border-color: rgba(168, 199, 250, 0.45);
+    color: ${({ theme }) => theme.colors.textWhite};
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 34px;
+    padding: 6px 12px;
+  }
 `;
 
 export const EndingBanner = styled.div`
@@ -493,6 +571,13 @@ export const ScrollDownBtn = styled.button`
   &:hover {
     border-color: rgba(168, 199, 250, 0.6);
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    right: 14px;
+    bottom: 10px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    padding: 8px 14px;
+  }
 `;
 
 /* ── Bottom Gemini Composer Dock (AniStage PlayStage) ── */
@@ -502,7 +587,7 @@ export const ComposerDock = styled.div`
   padding: 8px 32px 16px;
 
   ${({ theme }) => theme.media.mobile} {
-    padding: 6px 14px 12px;
+    padding: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px));
   }
 `;
 
@@ -513,6 +598,10 @@ export const ComposerInner = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 8px;
+  }
 `;
 
 export const PopoverCard = styled.div`
@@ -601,6 +690,13 @@ export const SuggestionsBlock = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 6px;
+    max-height: 148px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 `;
 
 export const SuggestionsToggleRow = styled.div`
@@ -609,17 +705,33 @@ export const SuggestionsToggleRow = styled.div`
   justify-content: space-between;
 `;
 
-export const TextLinkBtn = styled.button`
+export const TextLinkBtn = styled.button<{ $expanded?: boolean }>`
   appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid
+    ${({ $expanded, theme }) => ($expanded ? 'transparent' : theme.colors.border)};
+  border-radius: ${({ theme }) => theme.radii.pill}px;
+  background: ${({ $expanded, theme }) => ($expanded ? 'transparent' : theme.colors.panel2)};
+  padding: ${({ $expanded }) => ($expanded ? '2px 4px' : '5px 12px')};
   font-size: ${({ theme }) => theme.fontSizes.xs}px;
   font-weight: ${({ theme }) => theme.fontWeights.medium};
-  color: ${({ theme }) => theme.colors.prose};
+  color: ${({ $expanded, theme }) =>
+    $expanded ? theme.colors.prose : theme.colors.primary};
+  transition:
+    background ${({ theme }) => theme.transitions.fast},
+    border-color ${({ theme }) => theme.transitions.fast},
+    color ${({ theme }) => theme.transitions.fast};
 
   &:hover {
-    color: ${({ theme }) => theme.colors.text};
+    color: ${({ theme }) => theme.colors.textWhite};
+    border-color: ${({ $expanded }) =>
+      $expanded ? 'transparent' : 'rgba(168, 199, 250, 0.45)'};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: ${({ $expanded }) => ($expanded ? '28px' : '32px')};
   }
 `;
 
@@ -655,6 +767,10 @@ export const ChoiceEditBtn = styled.button`
     opacity: 0.45;
     cursor: not-allowed;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 38px;
+  }
 `;
 
 export const ChoiceSendBtn = styled.button`
@@ -685,6 +801,13 @@ export const ChoiceSendBtn = styled.button`
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 8px 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    gap: 8px;
   }
 `;
 
@@ -790,6 +913,12 @@ export const ComposerForm = styled.form`
     border-color: rgba(168, 199, 250, 0.6);
     box-shadow: ${({ theme }) => theme.shadows.composer};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    border-radius: ${({ theme }) => theme.radii.xl}px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
 `;
 
 export const ActionTextarea = styled.textarea`
@@ -812,6 +941,13 @@ export const ActionTextarea = styled.textarea`
   &:disabled {
     opacity: 0.5;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 44px;
+    max-height: 140px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
 `;
 
 export const ComposerToolbar = styled.div`
@@ -822,6 +958,11 @@ export const ComposerToolbar = styled.div`
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid ${({ theme }) => theme.colors.border};
+
+  ${({ theme }) => theme.media.mobile} {
+    flex-wrap: nowrap;
+    padding-top: 8px;
+  }
 `;
 
 export const ToolbarGroup = styled.div`
@@ -829,6 +970,19 @@ export const ToolbarGroup = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+
+  ${({ theme }) => theme.media.mobile} {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 `;
 
 export const ToolChipBtn = styled.button<{ $active?: boolean; $accent?: 'purple' | 'cyan' }>`
@@ -872,6 +1026,12 @@ export const ToolChipBtn = styled.button<{ $active?: boolean; $accent?: 'purple'
       $active ? theme.colors.tonalContainer : theme.colors.panel3};
     color: ${({ theme }) => theme.colors.text};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+  }
 `;
 
 export const TokenSelect = styled.select`
@@ -888,6 +1048,14 @@ export const TokenSelect = styled.select`
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    height: 34px;
+    font-size: 16px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    padding: 0 10px;
+    flex-shrink: 0;
   }
 `;
 
@@ -916,6 +1084,12 @@ export const SendPrimaryBtn = styled.button`
     opacity: 0.4;
     cursor: not-allowed;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 38px;
+    padding: 8px 16px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+  }
 `;
 
 /* ── Collapsible Right Gemini OOC Inspector Drawer (390px, #1E1F20) ── */
@@ -932,7 +1106,7 @@ export const DrawerBackdrop = styled.div<{ $open: boolean }>`
   }
 `;
 
-export const WorldDrawer = styled.aside<{ $open: boolean }>`
+export const WorldDrawer = styled.aside<{ $open: boolean; $dragOffset?: number }>`
   width: ${({ $open }) => ($open ? '390px' : '0px')};
   flex-shrink: 0;
   border-left: ${({ $open, theme }) => ($open ? `1px solid ${theme.colors.border}` : '0')};
@@ -955,6 +1129,43 @@ export const WorldDrawer = styled.aside<{ $open: boolean }>`
     transform: translateX(${({ $open }) => ($open ? '0' : '104%')});
     transition: transform 200ms ease;
     box-shadow: ${({ theme }) => theme.shadows.drawer};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 86dvh;
+    max-height: 86dvh;
+    border-left: 0;
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.radii.xl}px ${({ theme }) => theme.radii.xl}px 0 0;
+    transform: ${({ $open, $dragOffset = 0 }) =>
+      $open ? `translateY(${$dragOffset}px)` : 'translateY(104%)'};
+    transition: ${({ $dragOffset = 0 }) =>
+      $dragOffset > 0 ? 'none' : 'transform 220ms ease'};
+  }
+`;
+
+export const DrawerDragZone = styled.div`
+  flex-shrink: 0;
+  touch-action: none;
+`;
+
+export const DrawerSheetHandle = styled.div`
+  display: none;
+
+  ${({ theme }) => theme.media.mobile} {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    background: rgba(255, 255, 255, 0.22);
+    margin: 8px auto 2px;
+    flex-shrink: 0;
   }
 `;
 
@@ -1011,15 +1222,26 @@ export const DrawerTabBtn = styled.button<{ $active: boolean }>`
     color: ${({ $active, theme }) =>
       $active ? theme.colors.tonalContainerText : theme.colors.text};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 38px;
+    font-size: ${({ theme }) => theme.fontSizes.xs}px;
+  }
 `;
 
 export const DrawerBody = styled.div`
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 20px;
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 14px 14px calc(22px + env(safe-area-inset-bottom, 0px));
+    gap: 16px;
+  }
 `;
 
 export const PanelSection = styled.section`
@@ -1232,6 +1454,12 @@ export const ResetModalActions = styled.div`
   gap: 8px;
   width: 100%;
   flex-wrap: wrap;
+
+  ${({ theme }) => theme.media.mobile} {
+    > button {
+      flex: 1 1 0;
+    }
+  }
 `;
 
 export const CenteredStateBox = styled.div`

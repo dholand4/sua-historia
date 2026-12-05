@@ -138,6 +138,57 @@ export function useGameSession(sessionId?: string) {
     }
   }, [session]);
 
+  const regenerateLastTurn = useCallback(
+    async (responseTokens?: ResponseTokenTier) => {
+      if (!session) return null;
+      const lastPlayerTurn = [...session.turns]
+        .reverse()
+        .find((turn) => turn.speaker === 'player');
+      if (!lastPlayerTurn) return null;
+
+      const textToResend = lastPlayerTurn.text.trim();
+      if (!textToResend) return null;
+
+      setError(null);
+      setSending(true);
+      setPendingActionText(textToResend);
+      setStreamPhase('Regenerando última resposta...');
+      setPartialNarration(null);
+      try {
+        const restored = await sessionService.undoLastTurn(session.id);
+        setSession(restored);
+
+        const res = await sessionService.sendAction(
+          restored.id,
+          {
+            actionText: textToResend,
+            idempotencyKey: `regen-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            responseTokens,
+          },
+          (progress) => {
+            setStreamPhase(progress.phase);
+            if (progress.partialNarration) {
+              setPartialNarration(progress.partialNarration);
+            }
+          },
+        );
+        setSession(res.session);
+        return res;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Não foi possível regenerar a última resposta.';
+        setError(message);
+        return null;
+      } finally {
+        setPendingActionText(null);
+        setStreamPhase(null);
+        setPartialNarration(null);
+        setSending(false);
+      }
+    },
+    [session],
+  );
+
   const resetSession = useCallback(async () => {
     if (!session) return null;
     setError(null);
@@ -173,6 +224,7 @@ export function useGameSession(sessionId?: string) {
     deleteSession,
     sendAction,
     undoLastTurn,
+    regenerateLastTurn,
     resetSession,
   };
 }

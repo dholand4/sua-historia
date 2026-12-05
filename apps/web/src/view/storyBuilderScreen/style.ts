@@ -4,6 +4,10 @@ export const StudioStack = styled.div`
   display: flex;
   flex-direction: column;
   gap: 24px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 18px;
+  }
 `;
 
 export const StudioSummaryBand = styled.section`
@@ -14,6 +18,11 @@ export const StudioSummaryBand = styled.section`
   gap: 20px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   padding-bottom: 20px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 12px;
+    padding-bottom: 14px;
+  }
 `;
 
 export const StudioIntro = styled.div`
@@ -52,6 +61,12 @@ export const StudioStatsStrip = styled.div`
   align-items: center;
   gap: 20px;
   flex-shrink: 0;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+  }
 `;
 
 export const StatCounter = styled.div<{ $accent?: 'primary' | 'purple' }>`
@@ -99,6 +114,18 @@ export const FilterGroup = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border};
   background: ${({ theme }) => theme.colors.panel2};
   padding: 4px;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 `;
 
 export const FilterTabBtn = styled.button<{ $active: boolean }>`
@@ -113,6 +140,8 @@ export const FilterTabBtn = styled.button<{ $active: boolean }>`
     $active ? theme.colors.tonalContainer : 'transparent'};
   color: ${({ $active, theme }) =>
     $active ? theme.colors.tonalContainerText : theme.colors.textSoft};
+  white-space: nowrap;
+  flex-shrink: 0;
   transition:
     background ${({ theme }) => theme.transitions.fast},
     color ${({ theme }) => theme.transitions.fast};
@@ -120,6 +149,10 @@ export const FilterTabBtn = styled.button<{ $active: boolean }>`
   &:hover {
     color: ${({ $active, theme }) =>
       $active ? theme.colors.tonalContainerText : theme.colors.textWhite};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 36px;
   }
 `;
 
@@ -145,6 +178,8 @@ export const StudioSearchInput = styled.input`
 
   ${({ theme }) => theme.media.mobile} {
     width: 100%;
+    font-size: 16px;
+    min-height: 42px;
   }
 `;
 
@@ -172,6 +207,11 @@ export const StudioStoryCard = styled.article`
   ${({ theme }) => theme.media.tablet} {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 14px;
+    gap: 14px;
   }
 `;
 
@@ -244,6 +284,14 @@ export const StudioCardActions = styled.div`
   gap: 8px;
   flex-wrap: wrap;
   flex-shrink: 0;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+
+    > button {
+      flex: 1 1 auto;
+    }
+  }
 `;
 
 export const EmptyStudio = styled.div`
@@ -270,7 +318,18 @@ export const StepperNav = styled.div`
   border: 1px solid ${({ theme }) => theme.colors.border};
   background: ${({ theme }) => theme.colors.background};
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   max-width: 100%;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    margin-bottom: 14px;
+  }
 `;
 
 export const StepPill = styled.button<{ $active: boolean }>`
@@ -297,6 +356,10 @@ export const StepPill = styled.button<{ $active: boolean }>`
   &:hover {
     color: ${({ $active, theme }) =>
       $active ? theme.colors.tonalContainerText : theme.colors.textWhite};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 36px;
   }
 `;
 
@@ -379,6 +442,10 @@ export const BigInput = styled.input`
   &::placeholder {
     color: ${({ theme }) => theme.colors.dim};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+  }
 `;
 
 export const StandaloneInput = styled.input`
@@ -400,6 +467,11 @@ export const StandaloneInput = styled.input`
   &::placeholder {
     color: ${({ theme }) => theme.colors.dim};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+    min-height: 44px;
+  }
 `;
 
 export const StandaloneSelect = styled.select`
@@ -415,6 +487,11 @@ export const StandaloneSelect = styled.select`
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+    min-height: 44px;
   }
 `;
 
@@ -446,6 +523,10 @@ export const BigTextarea = styled.textarea<{ $minHeight?: number }>`
   &::placeholder {
     color: ${({ theme }) => theme.colors.dim};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+  }
 `;
 
 export const CardTextarea = styled.textarea<{ $minHeight?: number }>`
@@ -468,6 +549,10 @@ export const CardTextarea = styled.textarea<{ $minHeight?: number }>`
 
   &::placeholder {
     color: ${({ theme }) => theme.colors.dim};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
   }
 `;
 

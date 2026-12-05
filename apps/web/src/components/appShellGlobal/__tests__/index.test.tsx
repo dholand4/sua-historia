@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { renderWithProviders } from '@/utils/test/renderWithProviders';
 import { AppShellGlobal } from '..';
 
@@ -39,7 +39,26 @@ describe('AppShellGlobal', () => {
 
     expect(screen.queryByLabelText('Abrir navegação')).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Menu principal' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Navegação inferior')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '← Voltar' }));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders mobile bottom navigation tabs when sidebar is enabled', () => {
+    renderWithProviders(
+      <AppShellGlobal title="Descobrir">
+        <p>Conteúdo</p>
+      </AppShellGlobal>,
+    );
+
+    const bottomNav = screen.getByLabelText('Navegação inferior');
+    expect(bottomNav).toBeInTheDocument();
+    expect(within(bottomNav).getByText('Histórias').closest('button')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(bottomNav).getByText('Estúdio')).toBeInTheDocument();
+    expect(within(bottomNav).getByText('Recentes')).toBeInTheDocument();
+    expect(within(bottomNav).getByText('Perfil')).toBeInTheDocument();
   });
 });

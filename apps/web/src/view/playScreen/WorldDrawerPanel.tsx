@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import type { IGameSession, RulerStatus } from '@storyforge/shared';
 import { ButtonGlobal } from '@/components/buttonGlobal';
 import { GeminiSparkleGlobal } from '@/components/geminiSparkleGlobal';
@@ -12,6 +12,8 @@ import {
   CharacterTop,
   DrawerBackdrop,
   DrawerBody,
+  DrawerDragZone,
+  DrawerSheetHandle,
   DrawerTabBtn,
   DrawerTabGrid,
   DrawerTopBar,
@@ -69,6 +71,34 @@ export function WorldDrawerPanel({
   onClose,
 }: IWorldDrawerPanelProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>('all');
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const touchStartYRef = useRef<number | null>(null);
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const firstTouch = event.touches[0];
+    if (!firstTouch) return;
+    touchStartYRef.current = firstTouch.clientY;
+    setDragOffsetY(0);
+  };
+
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartYRef.current === null) return;
+    const currentTouch = event.touches[0];
+    if (!currentTouch) return;
+    const delta = currentTouch.clientY - touchStartYRef.current;
+    setDragOffsetY(delta > 0 ? Math.min(delta, 280) : 0);
+  };
+
+  const handleTouchEnd = () => {
+    if (dragOffsetY > 70) {
+      setDragOffsetY(0);
+      touchStartYRef.current = null;
+      onClose();
+      return;
+    }
+    setDragOffsetY(0);
+    touchStartYRef.current = null;
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -92,16 +122,28 @@ export function WorldDrawerPanel({
   return (
     <>
       <DrawerBackdrop $open={open} onClick={onClose} />
-      <WorldDrawer $open={open} aria-label="Estado do mundo vivo" aria-hidden={!open}>
+      <WorldDrawer
+        $open={open}
+        $dragOffset={open ? dragOffsetY : 0}
+        aria-label="Estado do mundo vivo"
+        aria-hidden={!open}
+      >
         {open ? (
           <>
-            <DrawerTopBar>
-          <h2>
-            <GeminiSparkleGlobal size={15} />
-            Painel OOC
-          </h2>
-          <ButtonGlobal label="Fechar" onClick={onClose} />
-        </DrawerTopBar>
+            <DrawerDragZone
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+            >
+              <DrawerSheetHandle aria-hidden="true" />
+              <DrawerTopBar>
+                <h2>
+                  <GeminiSparkleGlobal size={15} />
+                  Painel OOC
+                </h2>
+                <ButtonGlobal label="Fechar" onClick={onClose} />
+              </DrawerTopBar>
+            </DrawerDragZone>
 
         <DrawerTabGrid role="tablist" aria-label="Abas do painel do mundo">
           {(

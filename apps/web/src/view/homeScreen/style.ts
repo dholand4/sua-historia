@@ -6,6 +6,11 @@ export const HeaderSearchRow = styled.div`
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+
+  ${({ theme }) => theme.media.mobile} {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
 `;
 
 export const SearchWrap = styled.div`
@@ -15,8 +20,8 @@ export const SearchWrap = styled.div`
   max-width: 560px;
 
   ${({ theme }) => theme.media.mobile} {
+    min-width: 0;
     max-width: none;
-    width: 100%;
   }
 `;
 
@@ -50,6 +55,13 @@ export const SearchInput = styled.input`
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
     background: ${({ theme }) => theme.colors.panel3};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+    min-height: 40px;
+    padding: 8px 34px 8px 38px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
   }
 `;
 
@@ -94,6 +106,20 @@ export const PersonaPill = styled.button`
     background: ${({ theme }) => theme.colors.panel3};
     border-color: ${({ theme }) => theme.colors.primary}66;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    max-width: 132px;
+    flex-shrink: 0;
+
+    span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 `;
 
 export const TagFilterBar = styled.div`
@@ -101,7 +127,13 @@ export const TagFilterBar = styled.div`
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   padding-bottom: 2px;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 `;
 
 export const FilterPill = styled.button<{ $active: boolean }>`
@@ -128,12 +160,23 @@ export const FilterPill = styled.button<{ $active: boolean }>`
     color: ${({ $active, theme }) =>
       $active ? theme.colors.tonalContainerText : theme.colors.textWhite};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 34px;
+    padding: 6px 13px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    font-size: ${({ theme }) => theme.fontSizes.xs}px;
+  }
 `;
 
 export const PageStack = styled.div`
   display: flex;
   flex-direction: column;
   gap: 32px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 22px;
+  }
 `;
 
 export const ErrorAlert = styled.div`
@@ -166,7 +209,7 @@ export const HeroStage = styled.div`
   background: ${({ theme }) => theme.gradients.coverFallback};
 
   ${({ theme }) => theme.media.mobile} {
-    min-height: 280px;
+    min-height: 230px;
   }
 `;
 
@@ -245,6 +288,11 @@ export const HeroContent = styled.div`
     align-items: flex-start;
     padding: 22px 20px;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 16px;
+    gap: 14px;
+  }
 `;
 
 export const HeroMainLeft = styled.div`
@@ -255,8 +303,9 @@ export const HeroMainLeft = styled.div`
   flex: 1;
 
   ${({ theme }) => theme.media.mobile} {
-    flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
+    width: 100%;
   }
 `;
 
@@ -279,7 +328,8 @@ export const HeroPoster = styled.div`
   }
 
   ${({ theme }) => theme.media.mobile} {
-    width: 112px;
+    width: 84px;
+    border-radius: ${({ theme }) => theme.radii.md}px;
   }
 `;
 
@@ -289,6 +339,11 @@ export const HeroInfo = styled.div`
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  flex: 1;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 8px;
+  }
 `;
 
 export const HeroTagLine = styled.p`
@@ -300,6 +355,11 @@ export const HeroTagLine = styled.p`
   font-size: ${({ theme }) => theme.fontSizes.sm}px;
   font-weight: ${({ theme }) => theme.fontWeights.medium};
   color: ${({ theme }) => theme.colors.teal};
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: ${({ theme }) => theme.fontSizes.xs}px;
+    gap: 6px;
+  }
 `;
 
 export const HeroTitle = styled.h2`
@@ -310,6 +370,10 @@ export const HeroTitle = styled.h2`
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: ${({ theme }) => theme.colors.textWhite};
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 20px;
+  }
 `;
 
 export const HeroSynopsis = styled.p`
@@ -321,6 +385,12 @@ export const HeroSynopsis = styled.p`
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-line-clamp: 2;
+  }
 `;
 
 export const HeroActions = styled.div`
@@ -329,6 +399,10 @@ export const HeroActions = styled.div`
   align-items: center;
   gap: 10px;
   padding-top: 4px;
+
+  ${({ theme }) => theme.media.mobile} {
+    gap: 8px;
+  }
 `;
 
 export const HeroPrimaryBtn = styled.button`
@@ -354,6 +428,13 @@ export const HeroPrimaryBtn = styled.button`
     opacity: 0.55;
     cursor: not-allowed;
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: ${({ theme }) => theme.fontSizes.sm}px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+  }
 `;
 
 export const HeroSecondaryBtn = styled.button`
@@ -372,6 +453,13 @@ export const HeroSecondaryBtn = styled.button`
   &:hover {
     background: ${({ theme }) => theme.colors.panel3};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 38px;
+    padding: 8px 13px;
+    font-size: ${({ theme }) => theme.fontSizes.sm}px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+  }
 `;
 
 export const CastStrip = styled.div`
@@ -380,6 +468,18 @@ export const CastStrip = styled.div`
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 `;
 
 export const CastChip = styled.div`
@@ -474,7 +574,8 @@ export const Grid = styled.div`
   }
 
   ${({ theme }) => theme.media.mobile} {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 `;
 
@@ -554,6 +655,13 @@ export const PosterTopBtn = styled.button`
     background: ${({ theme }) => theme.colors.panel3};
     color: ${({ theme }) => theme.colors.textWhite};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    top: 8px;
+    right: 8px;
+    padding: 5px 9px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+  }
 `;
 
 export const PosterOverlay = styled.div`
@@ -565,6 +673,11 @@ export const PosterOverlay = styled.div`
   display: flex;
   flex-direction: column;
   gap: 6px;
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 10px;
+    gap: 4px;
+  }
 `;
 
 export const PosterMetaTags = styled.p`
@@ -599,6 +712,11 @@ export const StoryTitle = styled.h3`
   ${StoryCard}:hover & {
     color: ${({ theme }) => theme.colors.primary};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 14px;
+    line-height: 1.25;
+  }
 `;
 
 export const StorySubtitle = styled.p`
@@ -610,6 +728,10 @@ export const StorySubtitle = styled.p`
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+
+  ${({ theme }) => theme.media.mobile} {
+    display: none;
+  }
 `;
 
 export const CardFooter = styled.div`
@@ -620,6 +742,13 @@ export const CardFooter = styled.div`
   border-top: 1px solid ${({ theme }) => theme.colors.border};
   background: ${({ theme }) => theme.colors.panel};
   padding: 12px 14px;
+
+  ${({ theme }) => theme.media.mobile} {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px;
+  }
 `;
 
 export const AuthorSpan = styled.span`
@@ -642,6 +771,15 @@ export const CardFooterBtns = styled.div`
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+
+  ${({ theme }) => theme.media.mobile} {
+    width: 100%;
+
+    > button:last-child {
+      flex: 1;
+      justify-content: center;
+    }
+  }
 `;
 
 export const FooterMiniBtn = styled.button`
@@ -665,6 +803,11 @@ export const FooterMiniBtn = styled.button`
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 34px;
+    padding: 6px 10px;
   }
 `;
 
@@ -690,6 +833,12 @@ export const CardPlayBtn = styled.button`
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: ${({ theme }) => theme.fontSizes.xs}px;
   }
 `;
 

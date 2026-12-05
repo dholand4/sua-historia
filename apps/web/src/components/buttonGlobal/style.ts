@@ -17,9 +17,19 @@ export const StyledButton = styled.button<IStyledButtonProps>`
   transition:
     background ${({ theme }) => theme.transitions.fast},
     border-color ${({ theme }) => theme.transitions.fast},
-    color ${({ theme }) => theme.transitions.fast};
+    color ${({ theme }) => theme.transitions.fast},
+    transform ${({ theme }) => theme.transitions.fast};
   white-space: nowrap;
   width: ${({ $fullWidth }) => ($fullWidth ? '100%' : 'auto')};
+
+  ${({ theme }) => theme.media.mobile} {
+    min-height: 40px;
+    padding: 9px 14px;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
 
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.secondaryHover};

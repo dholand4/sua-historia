@@ -87,6 +87,8 @@ import {
   ToolChipBtn,
   ToolbarGroup,
   TopActionBtn,
+  TurnActionBtn,
+  TurnActionRow,
 } from './style';
 
 const THINKING_STEPS = [
@@ -125,6 +127,7 @@ export function PlayScreen() {
     partialNarration,
     sendAction,
     undoLastTurn,
+    regenerateLastTurn,
     resetSession,
   } = useGameSession(sessionId);
   const { profile, updateProfile } = useProfile();
@@ -133,13 +136,17 @@ export function PlayScreen() {
   const [overrideTokens, setOverrideTokens] = useState<ResponseTokenTier | null>(null);
   const [worldOpen, setWorldOpen] = useState(false);
   const [showAiSettings, setShowAiSettings] = useState(false);
-  const [ideasOpen, setIdeasOpen] = useState(true);
+  const [ideasOpen, setIdeasOpen] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+    return !window.matchMedia('(max-width: 560px)').matches;
+  });
   const [commandsOpen, setCommandsOpen] = useState(false);
   const [showRpGuide, setShowRpGuide] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [thinkingStep, setThinkingStep] = useState(0);
   const [showScrollDown, setShowScrollDown] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const feedEndRef = useRef<HTMLDivElement | null>(null);
@@ -187,6 +194,38 @@ export function PlayScreen() {
     }, 1800);
     return () => window.clearInterval(timer);
   }, [sending]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    if (!actionText) {
+      el.style.height = '';
+      return;
+    }
+    el.style.height = 'auto';
+    const isMobile =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 560px)').matches;
+    const maxHeight = isMobile ? 140 : 240;
+    el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
+  }, [actionText]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const handleViewportResize = () => {
+      const keyboardOpen = vv.height < window.innerHeight - 90;
+      setViewportHeight(keyboardOpen ? Math.round(vv.height) : null);
+      if (keyboardOpen) {
+        window.requestAnimationFrame(() => {
+          feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        });
+      }
+    };
+    vv.addEventListener('resize', handleViewportResize);
+    return () => vv.removeEventListener('resize', handleViewportResize);
+  }, []);
 
   const handleFeedScroll = () => {
     const el = feedRef.current;
@@ -323,6 +362,31 @@ export function PlayScreen() {
 
   const personaLabel = session.protagonistName || session.protagonistRole || 'Você';
   const activeRipplesCount = (session.worldState.worldRipples ?? []).length;
+  const lastPlayerTurn = [...session.turns].reverse().find((t) => t.speaker === 'player');
+  const lastNarratorTurnId =
+    session.turnCount > 1 && lastPlayerTurn
+      ? [...session.turns].reverse().find((t) => t.speaker === 'narrator')?.id
+      : undefined;
+
+  const handleRegenerate = async () => {
+    if (sending || resetting || undoing || !lastPlayerTurn) return;
+    setCommandsOpen(false);
+    setShowAiSettings(false);
+    setThinkingStep(0);
+    await regenerateLastTurn(selectedTokens);
+  };
+
+  const handleEditLastAction = async () => {
+    if (sending || resetting || undoing || !lastPlayerTurn) return;
+    const previousText = lastPlayerTurn.text;
+    const restored = await undoLastTurn();
+    if (restored) {
+      setActionText(previousText);
+      window.requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+    }
+  };
   const tokenIndex = Math.max(0, TOKEN_STOPS.indexOf(selectedTokens));
   const tokenFillPct = `${(tokenIndex / 3) * 100}%`;
   const currentTokenMeta =
@@ -345,7 +409,7 @@ export function PlayScreen() {
     );
 
   return (
-    <StageViewport>
+    <StageViewport $viewportHeight={viewportHeight}>
       <MainColumn>
         <StageHeader>
           <HeaderLeft>
@@ -540,6 +604,27 @@ export function PlayScreen() {
                         ))}
                       </EventTags>
                     ) : null}
+
+                    {turn.id === lastNarratorTurnId && !sending ? (
+                      <TurnActionRow>
+                        <TurnActionBtn
+                          type="button"
+                          disabled={sending || resetting || undoing}
+                          onClick={() => void handleRegenerate()}
+                        >
+                          <IconGlobal name="rotateCcw" size={12} />
+                          Regenerar resposta
+                        </TurnActionBtn>
+                        <TurnActionBtn
+                          type="button"
+                          disabled={sending || resetting || undoing}
+                          onClick={() => void handleEditLastAction()}
+                        >
+                          <IconGlobal name="pencil" size={12} />
+                          Editar última ação
+                        </TurnActionBtn>
+                      </TurnActionRow>
+                    ) : null}
                   </NarratorArticle>
                 );
               })}
@@ -666,8 +751,17 @@ export function PlayScreen() {
             {showSuggestions && session.suggestedActions.length > 0 ? (
               <SuggestionsBlock>
                 <SuggestionsToggleRow>
-                  <TextLinkBtn type="button" onClick={() => setIdeasOpen((prev) => !prev)}>
-                    {ideasOpen ? 'Ocultar sugestões' : 'Mostrar sugestões'}
+                  <TextLinkBtn
+                    type="button"
+                    $expanded={ideasOpen}
+                    aria-expanded={ideasOpen}
+                    onClick={() => setIdeasOpen((prev) => !prev)}
+                  >
+                    {!ideasOpen ? <IconGlobal name="sparkles" size={12} /> : null}
+                    {ideasOpen
+                      ? 'Ocultar sugestões'
+                      : `Sugestões (${session.suggestedActions.length})`}
+                    <IconGlobal name={ideasOpen ? 'chevronDown' : 'chevronUp'} size={12} />
                   </TextLinkBtn>
                 </SuggestionsToggleRow>
 

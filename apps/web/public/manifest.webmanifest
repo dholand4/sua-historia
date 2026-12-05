@@ -1,0 +1,24 @@
+{
+  "name": "Storyforge",
+  "short_name": "Storyforge",
+  "description": "Histórias interativas com IA e mundo persistente no estilo AniStage.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#131314",
+  "theme_color": "#131314",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/anistage-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

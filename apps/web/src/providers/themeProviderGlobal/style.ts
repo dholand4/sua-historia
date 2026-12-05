@@ -6,6 +6,8 @@ export const GlobalStyle = createGlobalStyle`
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
     color-scheme: dark;
     background-color: ${({ theme }) => theme.colors.background};
     color: ${({ theme }) => theme.colors.text};
@@ -14,7 +16,9 @@ export const GlobalStyle = createGlobalStyle`
 
   body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    overflow-x: clip;
     background-color: ${({ theme }) => theme.colors.background};
     color: ${({ theme }) => theme.colors.text};
     font-family: ${({ theme }) => theme.fonts.body};
@@ -28,7 +32,13 @@ export const GlobalStyle = createGlobalStyle`
     font-family: ${({ theme }) => theme.fonts.heading};
   }
 
-  button, input, textarea, select { font: inherit; }
+  button, input, textarea, select {
+    font: inherit;
+    touch-action: manipulation;
+  }
+  a {
+    touch-action: manipulation;
+  }
   button { cursor: pointer; }
   img, svg { display: block; max-width: 100%; }
 

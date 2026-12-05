@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type {
   IPlayerCharacter,
   IUserProfile,
@@ -10,8 +11,10 @@ import { CardGlobal } from '@/components/cardGlobal';
 import { IconGlobal } from '@/components/iconGlobal';
 import { TagGlobal } from '@/components/tagGlobal';
 import { RESPONSE_TOKEN_OPTIONS } from '@/constants/responseTokens';
+import { useAuth } from '@/hooks/useAuth';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProfile } from '@/hooks/useProfile';
+import { buildPath } from '@/utils/buildPath';
 import {
   ApiKeyBox,
   ApiKeyHeader,
@@ -31,9 +34,11 @@ import {
   Label,
   ProfileAvatar,
   ProfileGrid,
+  ProfileHeroActions,
   ProfileHeroCard,
   ProfileIdentity,
   ProfileIdentityText,
+  ProfileSignOutBtn,
   ProfileStack,
   SavedMsg,
   SectionHeading,
@@ -47,6 +52,8 @@ import {
 type ProfileTab = 'characters' | 'settings';
 
 export function ProfileScreen() {
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const { profile, loading, saving, updateProfile } = useProfile();
   const { sessions } = useGameSession();
 
@@ -219,12 +226,26 @@ export function ProfileScreen() {
               </ProfileIdentityText>
             </ProfileIdentity>
 
-            <EngineBadge>
-              <IconGlobal name="cpu" size={16} />
-              <span>
-                {draft.hasGeminiApiKey ? 'Gemini · Token Pessoal' : 'Gemini · Nuvem'}
-              </span>
-            </EngineBadge>
+            <ProfileHeroActions>
+              <EngineBadge>
+                <IconGlobal name="cpu" size={16} />
+                <span>
+                  {draft.hasGeminiApiKey ? 'Gemini · Token Pessoal' : 'Gemini · Nuvem'}
+                </span>
+              </EngineBadge>
+              {user ? (
+                <ProfileSignOutBtn
+                  type="button"
+                  onClick={() => {
+                    signOut();
+                    navigate(buildPath('login'), { replace: true });
+                  }}
+                >
+                  <IconGlobal name="logOut" size={14} />
+                  Sair
+                </ProfileSignOutBtn>
+              ) : null}
+            </ProfileHeroActions>
           </ProfileHeroCard>
 
           <TabBar role="tablist" aria-label="Seções do perfil">

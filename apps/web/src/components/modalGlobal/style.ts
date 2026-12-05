@@ -1,6 +1,6 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
-export const Backdrop = styled.div`
+export const Backdrop = styled.div<{ $size?: 'compact' | 'default' | 'wide' }>`
   position: fixed;
   inset: 0;
   background: ${({ theme }) => theme.colors.overlay};
@@ -11,7 +11,8 @@ export const Backdrop = styled.div`
   padding: ${({ theme }) => theme.spacing.md}px;
 
   ${({ theme }) => theme.media.mobile} {
-    padding: ${({ theme }) => theme.spacing.xs}px;
+    padding: 0;
+    align-items: ${({ $size }) => ($size === 'wide' ? 'stretch' : 'end')};
   }
 `;
 
@@ -30,13 +31,40 @@ export const Dialog = styled.section<{ $size?: 'compact' | 'default' | 'wide' }>
   overflow: hidden;
 
   ${({ theme }) => theme.media.mobile} {
-    height: auto;
-    max-height: 95vh;
-    border-radius: ${({ theme }) => theme.radii.md}px;
+    ${({ $size, theme }) =>
+      $size === 'wide'
+        ? css`
+            height: 100dvh;
+            max-height: 100dvh;
+            border-radius: 0;
+            border: 0;
+          `
+        : css`
+            height: auto;
+            max-height: 90dvh;
+            border-radius: ${theme.radii.xl}px ${theme.radii.xl}px 0 0;
+            border-left: 0;
+            border-right: 0;
+            border-bottom: 0;
+          `}
   }
 `;
 
-export const Header = styled.header`
+export const SheetHandle = styled.div`
+  display: none;
+
+  ${({ theme }) => theme.media.mobile} {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: ${({ theme }) => theme.radii.pill}px;
+    background: rgba(255, 255, 255, 0.22);
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
+`;
+
+export const Header = styled.header<{ $wide?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -45,10 +73,17 @@ export const Header = styled.header`
   background: ${({ theme }) => theme.colors.panel};
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   flex-wrap: wrap;
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: ${({ $wide }) =>
+        $wide ? 'calc(12px + env(safe-area-inset-top, 0px))' : '12px'}
+      16px 12px;
+  }
 `;
 
 export const TitleGroup = styled.div`
   min-width: 0;
+  flex: 1;
 
   h2 {
     margin: 0;
@@ -75,6 +110,7 @@ export const HeaderActions = styled.div`
 export const Body = styled.div`
   padding: ${({ theme }) => theme.spacing.lg}px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   flex: 1;
 
   ${({ theme }) => theme.media.mobile} {
@@ -93,6 +129,11 @@ export const Footer = styled.footer`
   flex-wrap: wrap;
 
   ${({ theme }) => theme.media.mobile} {
-    padding: ${({ theme }) => theme.spacing.sm}px ${({ theme }) => theme.spacing.md}px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+
+    > button {
+      flex: 1 1 0;
+    }
   }
 `;

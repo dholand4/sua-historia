@@ -4,7 +4,7 @@ import type { ISidebarStateProps } from './types';
 
 export const Layout = styled.div<{ $alwaysDrawer?: boolean; $collapsed?: boolean }>`
   display: ${({ $alwaysDrawer }) => ($alwaysDrawer ? 'block' : 'flex')};
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: ${({ theme }) => theme.colors.background};
   color: ${({ theme }) => theme.colors.text};
 `;
@@ -46,8 +46,10 @@ export const Sidebar = styled.aside<ISidebarStateProps>`
     position: fixed;
     left: 0;
     top: 0;
-    width: 272px;
+    height: 100dvh;
+    width: 280px;
     max-width: 85vw;
+    padding-top: env(safe-area-inset-top, 0px);
     transform: translateX(${({ $isOpen }) => ($isOpen ? '0' : '-104%')});
     box-shadow: ${({ theme }) => theme.shadows.drawer};
   }
@@ -323,7 +325,7 @@ export const RecentMeta = styled.div`
 
 export const SidebarFooter = styled.div`
   border-top: 1px solid ${({ theme }) => theme.colors.border};
-  padding: 10px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -426,7 +428,7 @@ export const LogoutButton = styled.button<{ $compact?: boolean }>`
 export const Main = styled.main`
   flex: 1;
   min-width: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: ${({ theme }) => theme.colors.background};
@@ -438,8 +440,9 @@ export const StickyHeader = styled.header`
   top: 0;
   z-index: 30;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-  background: rgba(19, 19, 20, 0.9);
+  background: rgba(19, 19, 20, 0.92);
   backdrop-filter: blur(20px);
+  padding-top: env(safe-area-inset-top, 0px);
 `;
 
 export const HeaderInner = styled.div`
@@ -451,8 +454,8 @@ export const HeaderInner = styled.div`
   gap: 12px;
 
   ${({ theme }) => theme.media.mobile} {
-    padding: 10px 16px;
-    gap: 10px;
+    padding: 8px 14px 10px;
+    gap: 8px;
   }
 `;
 
@@ -513,11 +516,17 @@ export const MenuButton = styled.button`
   background: ${({ theme }) => theme.colors.panel2};
   color: ${({ theme }) => theme.colors.text};
   border-radius: ${({ theme }) => theme.radii.md}px;
-  padding: 8px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   flex-shrink: 0;
 
   &:hover {
     background: ${({ theme }) => theme.colors.panel3};
+  }
+
+  &:active {
+    transform: scale(0.96);
   }
 
   ${({ theme }) => theme.media.tablet} {
@@ -556,14 +565,104 @@ export const TopbarActions = styled.div`
   flex-wrap: wrap;
 `;
 
-export const Container = styled.div`
+export const Container = styled.div<{ $hasBottomNav?: boolean }>`
   width: 100%;
   max-width: ${({ theme }) => theme.layout.containerMaxWidth}px;
   margin: 0 auto;
   padding: 24px 24px 40px;
   flex: 1;
 
-  ${({ theme }) => theme.media.mobile} {
-    padding: 16px 16px 32px;
+  ${({ theme }) => theme.media.tablet} {
+    padding-bottom: ${({ $hasBottomNav }) =>
+      $hasBottomNav ? 'calc(92px + env(safe-area-inset-bottom, 0px))' : '32px'};
   }
+
+  ${({ theme }) => theme.media.mobile} {
+    padding: 14px 14px
+      ${({ $hasBottomNav }) =>
+        $hasBottomNav ? 'calc(90px + env(safe-area-inset-bottom, 0px))' : '28px'};
+  }
+`;
+
+export const MobileBottomNav = styled.nav`
+  display: none;
+
+  ${({ theme }) => theme.media.tablet} {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 4px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(27, 28, 29, 0.94);
+    backdrop-filter: blur(22px);
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+    user-select: none;
+  }
+`;
+
+export const BottomNavTab = styled.button<{ $active?: boolean }>`
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: ${({ $active, theme }) => ($active ? theme.colors.textWhite : theme.colors.muted)};
+  min-height: 48px;
+  transition: color ${({ theme }) => theme.transitions.fast};
+
+  &:active {
+    transform: scale(0.95);
+  }
+`;
+
+export const BottomNavPill = styled.span<{ $active?: boolean }>`
+  position: relative;
+  width: 56px;
+  height: 30px;
+  border-radius: ${({ theme }) => theme.radii.pill}px;
+  background: ${({ $active, theme }) => ($active ? theme.colors.tonalContainer : 'transparent')};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.tonalContainerText : theme.colors.textSoft};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background ${({ theme }) => theme.transitions.fast},
+    color ${({ theme }) => theme.transitions.fast};
+`;
+
+export const BottomNavBadge = styled.span`
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: ${({ theme }) => theme.radii.pill}px;
+  background: ${({ theme }) => theme.colors.primary};
+  color: ${({ theme }) => theme.colors.primaryContrast};
+  font-family: ${({ theme }) => theme.fonts.mono};
+  font-size: 10px;
+  font-weight: ${({ theme }) => theme.fontWeights.bold};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+`;
+
+export const BottomNavLabel = styled.span<{ $active?: boolean }>`
+  font-size: 11px;
+  font-weight: ${({ $active, theme }) =>
+    $active ? theme.fontWeights.semibold : theme.fontWeights.medium};
+  letter-spacing: 0.01em;
+  line-height: 1.1;
 `;

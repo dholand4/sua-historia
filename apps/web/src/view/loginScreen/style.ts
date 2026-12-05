@@ -4,7 +4,9 @@ export const LoginViewport = styled.main`
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: ${({ theme }) => theme.spacing.md}px;
+  padding: calc(${({ theme }) => theme.spacing.md}px + env(safe-area-inset-top, 0px))
+    ${({ theme }) => theme.spacing.md}px
+    calc(${({ theme }) => theme.spacing.md}px + env(safe-area-inset-bottom, 0px));
   background-color: ${({ theme }) => theme.colors.background};
   background-image: ${({ theme }) => theme.gradients.ambientBackdrop};
 `;
@@ -91,6 +93,11 @@ export const Input = styled.input`
 
   &:focus {
     border-color: ${({ theme }) => theme.colors.primary};
+  }
+
+  ${({ theme }) => theme.media.mobile} {
+    font-size: 16px;
+    min-height: 46px;
   }
 `;
 

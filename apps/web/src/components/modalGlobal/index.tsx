@@ -1,6 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { ButtonGlobal } from '@/components/buttonGlobal';
-import { Backdrop, Body, Dialog, Footer, Header, HeaderActions, TitleGroup } from './style';
+import {
+  Backdrop,
+  Body,
+  Dialog,
+  Footer,
+  Header,
+  HeaderActions,
+  SheetHandle,
+  TitleGroup,
+} from './style';
 import type { IModalGlobalProps } from './types';
 
 const FOCUSABLE_SELECTOR =
@@ -31,6 +40,7 @@ export function ModalGlobal({
     document.body.style.overflow = 'hidden';
 
     const focusTimer = window.requestAnimationFrame(() => {
+      if (dialogRef.current?.contains(document.activeElement)) return;
       const firstFocusable = dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
       firstFocusable?.focus();
     });
@@ -71,7 +81,7 @@ export function ModalGlobal({
   if (!open) return null;
 
   return (
-    <Backdrop onClick={onClose} role="presentation">
+    <Backdrop $size={size} onClick={onClose} role="presentation">
       <Dialog
         ref={dialogRef}
         role="dialog"
@@ -80,7 +90,8 @@ export function ModalGlobal({
         $size={size}
         onClick={(e) => e.stopPropagation()}
       >
-        <Header>
+        {size !== 'wide' ? <SheetHandle aria-hidden="true" /> : null}
+        <Header $wide={size === 'wide'}>
           <TitleGroup>
             <h2>{title}</h2>
             {subtitle ? <p>{subtitle}</p> : null}
